@@ -44,7 +44,10 @@ public final class HoldInteractHandler {
             reset();
             return;
         }
-        if (mc.player.isShiftKeyDown() || !mc.options.keyUse.isDown()) {
+        if (mc.player.isShiftKeyDown()
+                || !mc.options.keyUse.isDown()
+                || !mc.player.getMainHandItem().isEmpty()
+                || !mc.player.getOffhandItem().isEmpty()) {
             reset();
             return;
         }

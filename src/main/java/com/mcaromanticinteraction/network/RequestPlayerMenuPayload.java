@@ -36,7 +36,10 @@ public record RequestPlayerMenuPayload(UUID targetUuid) implements CustomPacketP
 
     public static void handleOnServer(RequestPlayerMenuPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sender) || sender.isShiftKeyDown()) {
+            if (!(context.player() instanceof ServerPlayer sender)
+                    || sender.isShiftKeyDown()
+                    || !sender.getMainHandItem().isEmpty()
+                    || !sender.getOffhandItem().isEmpty()) {
                 return;
             }
             Entity target = sender.server.getPlayerList().getPlayer(payload.targetUuid());

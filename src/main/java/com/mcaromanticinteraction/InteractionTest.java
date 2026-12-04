@@ -461,9 +461,12 @@ public class InteractionTest {
 
     @SubscribeEvent
     public void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        Player entity = event.getEntity();
         if (event.getTarget() instanceof Player target
-                && target != event.getEntity()
-                && !event.getEntity().isShiftKeyDown()) {
+                && target != entity
+                && !entity.isShiftKeyDown()
+                && entity.getMainHandItem().isEmpty()
+                && entity.getOffhandItem().isEmpty()) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.CONSUME);
         }
@@ -471,7 +474,11 @@ public class InteractionTest {
 
     @SubscribeEvent
     public void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (isDebugPlayer(event.getTarget()) && !event.getEntity().isShiftKeyDown()) {
+        Player entity = event.getEntity();
+        if (isDebugPlayer(event.getTarget())
+                && !entity.isShiftKeyDown()
+                && entity.getMainHandItem().isEmpty()
+                && entity.getOffhandItem().isEmpty()) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.CONSUME);
         }
