@@ -34,8 +34,8 @@ public class PlayerInteractionScreen extends Screen {
     private static final int BUTTON_HEIGHT = Button.DEFAULT_HEIGHT;
     private static final int NORMAL_STEP = 26;
     private static final int DISABLED_STEP = 36;
-    private static final int TITLE_WIDTH = 170;
-    private static final int TITLE_HEIGHT = 42;
+    private static final int TITLE_WIDTH = 166;
+    private static final int TITLE_HEIGHT = 50;
     private static final int TITLE_Y = 18;
     private static final float REASON_SCALE = 0.75f;
     private static final int COLOR_REASON = 0xFFB8B8B8;
