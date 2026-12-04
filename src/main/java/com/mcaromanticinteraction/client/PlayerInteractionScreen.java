@@ -79,6 +79,7 @@ public class PlayerInteractionScreen extends Screen {
     private final boolean engageEnabled;
     private final String engageDisabledKey;
     private final boolean selfHasEngagementRing;
+    private final boolean targetHasEngagementRing;
     private final boolean showMarry;
     private final boolean marryEnabled;
     private final String marryDisabledKey;
@@ -118,6 +119,7 @@ public class PlayerInteractionScreen extends Screen {
             boolean engageEnabled,
             String engageDisabledKey,
             boolean selfHasEngagementRing,
+            boolean targetHasEngagementRing,
             boolean showMarry,
             boolean marryEnabled,
             String marryDisabledKey,
@@ -142,6 +144,7 @@ public class PlayerInteractionScreen extends Screen {
         this.engageEnabled = engageEnabled;
         this.engageDisabledKey = engageDisabledKey;
         this.selfHasEngagementRing = selfHasEngagementRing;
+        this.targetHasEngagementRing = targetHasEngagementRing;
         this.showMarry = showMarry;
         this.marryEnabled = marryEnabled;
         this.marryDisabledKey = marryDisabledKey;
@@ -181,6 +184,7 @@ public class PlayerInteractionScreen extends Screen {
                 payload.engageEnabled(),
                 payload.engageDisabledKey(),
                 payload.selfHasEngagementRing(),
+                payload.targetHasEngagementRing(),
                 payload.showMarry(),
                 payload.marryEnabled(),
                 payload.marryDisabledKey(),
@@ -389,15 +393,23 @@ public class PlayerInteractionScreen extends Screen {
         if (!this.showEngage || this.engageButtonRightX < 0 || this.engagementRingStack.isEmpty()) {
             return;
         }
-        int boxX = this.engageButtonRightX + RING_BOX_GAP;
+        int selfBoxX = this.engageButtonRightX + RING_BOX_GAP;
+        int targetBoxX = selfBoxX + RING_BOX_SIZE + RING_BOX_PAIR_GAP;
         int boxY = this.engageButtonY;
-        renderItemStatusBox(guiGraphics, boxX, boxY, this.engagementRingStack, this.selfHasEngagementRing);
 
-        if (isInsideBox(boxX, boxY, mouseX, mouseY)) {
+        renderItemStatusBox(guiGraphics, selfBoxX, boxY, this.engagementRingStack, this.selfHasEngagementRing);
+        renderItemStatusBox(guiGraphics, targetBoxX, boxY, this.engagementRingStack, this.targetHasEngagementRing);
+
+        if (isInsideBox(selfBoxX, boxY, mouseX, mouseY)) {
             String key = this.selfHasEngagementRing
-                    ? "screen.mcaromanticinteraction.engage_ring.self_ok"
-                    : "screen.mcaromanticinteraction.engage_ring.self_missing";
+                    ? "screen.mcaromanticinteraction.ring.self_ok"
+                    : "screen.mcaromanticinteraction.ring.self_missing";
             guiGraphics.renderTooltip(this.font, Component.translatable(key), mouseX, mouseY);
+        } else if (isInsideBox(targetBoxX, boxY, mouseX, mouseY)) {
+            String key = this.targetHasEngagementRing
+                    ? "screen.mcaromanticinteraction.ring.target_ok"
+                    : "screen.mcaromanticinteraction.ring.target_missing";
+            guiGraphics.renderTooltip(this.font, Component.translatable(key, this.targetName), mouseX, mouseY);
         }
     }
 

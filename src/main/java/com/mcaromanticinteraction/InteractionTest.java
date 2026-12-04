@@ -536,7 +536,9 @@ public class InteractionTest {
 
         boolean showEngage = mcaLoaded && datingTogether && !engagedTogether && !marriedTogether;
         boolean selfHasEngagementRing = mcaLoaded && McaCompat.hasEngagementRing(serverPlayer);
-        boolean engageEnabled = showEngage && !senderMarried && !targetMarried && selfHasEngagementRing;
+        boolean targetHasEngagementRing = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
+                || McaCompat.hasEngagementRing(targetPlayer));
+        boolean engageEnabled = showEngage && !senderMarried && !targetMarried && selfHasEngagementRing && targetHasEngagementRing;
         String engageDisabledKey = "";
         if (showEngage && !engageEnabled) {
             if (senderMarried) {
@@ -544,7 +546,7 @@ public class InteractionTest {
             } else if (targetMarried) {
                 engageDisabledKey = "screen.mcaromanticinteraction.reason.target_married";
             } else {
-                engageDisabledKey = "screen.mcaromanticinteraction.reason.need_engagement_ring_single";
+                engageDisabledKey = "screen.mcaromanticinteraction.reason.need_engagement_ring";
             }
         }
 
@@ -591,6 +593,7 @@ public class InteractionTest {
                         engageEnabled,
                         engageDisabledKey,
                         selfHasEngagementRing,
+                        targetHasEngagementRing,
                         showMarry,
                         marryEnabled,
                         marryDisabledKey,

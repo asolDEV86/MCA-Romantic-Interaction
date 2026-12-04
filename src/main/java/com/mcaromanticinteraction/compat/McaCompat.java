@@ -352,7 +352,7 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasEngagementRing(sender)) {
+        if (!hasEngagementRing(sender) || !hasEngagementRing(target)) {
             sender.sendSystemMessage(
                     Component.translatable("message.mcaromanticinteraction.mca.need_engagement_ring")
                             .withStyle(ChatFormatting.RED));
@@ -910,12 +910,11 @@ public final class McaCompat {
             );
             return;
         }
-        if (!hasEngagementRing(requester)) {
-            sendMessageIfReal(
-                    requester,
-                    Component.translatable("message.mcaromanticinteraction.mca.need_engagement_ring")
-                            .withStyle(ChatFormatting.RED)
-            );
+        if (!hasEngagementRing(requester) || (!(responder instanceof FakePlayer) && !hasEngagementRing(responder))) {
+            Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_engagement_ring")
+                    .withStyle(ChatFormatting.RED);
+            sendMessageIfReal(requester, ringMsg);
+            sendMessageIfReal(responder, ringMsg);
             return;
         }
 
