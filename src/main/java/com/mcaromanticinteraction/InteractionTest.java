@@ -53,6 +53,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -456,7 +457,31 @@ public class InteractionTest {
                 && (event.getSource().getDirectEntity() instanceof FireworkRocketEntity
                 || event.getSource().is(DamageTypes.FIREWORKS))) {
             event.setCanceled(true);
+            return;
         }
+        if (event.getEntity() instanceof ServerPlayer victim
+                && event.getSource().getEntity() instanceof ServerPlayer attacker
+                && attacker != victim
+                && arePlayersCoupled(victim, attacker)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onCoupleAttack(AttackEntityEvent event) {
+        if (event.getEntity() instanceof ServerPlayer attacker
+                && event.getTarget() instanceof ServerPlayer victim
+                && attacker != victim
+                && arePlayersCoupled(attacker, victim)) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean arePlayersCoupled(ServerPlayer playerA, ServerPlayer playerB) {
+        if (ModList.get().isLoaded("mca")) {
+            return McaCompat.areCoupled(playerA, playerB.getUUID());
+        }
+        return BabyCooldownData.areDating(playerA.server, playerA.getUUID(), playerB.getUUID());
     }
 
     @SubscribeEvent

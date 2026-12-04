@@ -96,6 +96,11 @@ public final class McaCompat {
         return PlayerSaveData.get(player).isMarriedTo(targetUuid);
     }
 
+    public static boolean areCoupled(ServerPlayer playerA, UUID playerBUuid) {
+        return areMarriedToEntity(playerA, playerBUuid)
+                || BabyCooldownData.areDating(playerA.server, playerA.getUUID(), playerBUuid);
+    }
+
     public static boolean isEntityMarried(ServerPlayer referencePlayer, UUID entityUuid) {
         return PlayerSaveData.get(referencePlayer.serverLevel(), entityUuid).isMarried();
     }
