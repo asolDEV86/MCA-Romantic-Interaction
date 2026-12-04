@@ -806,6 +806,7 @@ public final class McaCompat {
         }
 
         BabyCooldownData.setDating(requester.server, requester.getUUID(), responder.getUUID());
+        transferBouquet(requester, responder);
         Component msg = Component.translatable(
                 "message.mcaromanticinteraction.mca.declare_success",
                 requester.getDisplayName(),
@@ -816,6 +817,25 @@ public final class McaCompat {
 
         CelebrationManager.startBabyHearts(requester, responder);
         playWorldSound(requester, SoundEvents.ARROW_HIT_PLAYER, 0.9f, 1.0f);
+    }
+
+    private static void transferBouquet(ServerPlayer requester, ServerPlayer responder) {
+        int size = requester.getInventory().getContainerSize();
+        for (int i = 0; i < size; i++) {
+            ItemStack stack = requester.getInventory().getItem(i);
+            if (!stack.isEmpty() && stack.is(ItemsMCA.BOUQUET)) {
+                ItemStack gift = stack.copyWithCount(1);
+                stack.shrink(1);
+                requester.inventoryMenu.broadcastChanges();
+                if (!(responder instanceof FakePlayer)) {
+                    if (!responder.addItem(gift)) {
+                        responder.drop(gift, false);
+                    }
+                    responder.inventoryMenu.broadcastChanges();
+                }
+                return;
+            }
+        }
     }
 
     private static void completeMarriage(ServerPlayer proposer, ServerPlayer responder) {
