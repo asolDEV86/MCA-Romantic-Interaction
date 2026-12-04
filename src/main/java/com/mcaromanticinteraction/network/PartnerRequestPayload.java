@@ -47,6 +47,7 @@ public record PartnerRequestPayload(
 
     public enum RequestType {
         DECLARE("screen.mcaromanticinteraction.request.declare.title"),
+        ENGAGE("screen.mcaromanticinteraction.request.engage.title"),
         MARRIAGE("screen.mcaromanticinteraction.request.marriage.title"),
         PROCREATE("screen.mcaromanticinteraction.request.procreate.title"),
         ADOPT_GIRL("screen.mcaromanticinteraction.request.adopt.title"),

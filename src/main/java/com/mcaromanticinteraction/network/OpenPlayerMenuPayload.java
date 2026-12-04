@@ -22,6 +22,10 @@ public record OpenPlayerMenuPayload(
         boolean declareEnabled,
         String declareDisabledKey,
         boolean selfHasBouquet,
+        boolean showEngage,
+        boolean engageEnabled,
+        String engageDisabledKey,
+        boolean selfHasEngagementRing,
         boolean showMarry,
         boolean marryEnabled,
         String marryDisabledKey,
@@ -46,6 +50,10 @@ public record OpenPlayerMenuPayload(
                 ByteBufCodecs.BOOL.encode(buf, payload.declareEnabled());
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.declareDisabledKey());
                 ByteBufCodecs.BOOL.encode(buf, payload.selfHasBouquet());
+                ByteBufCodecs.BOOL.encode(buf, payload.showEngage());
+                ByteBufCodecs.BOOL.encode(buf, payload.engageEnabled());
+                ByteBufCodecs.STRING_UTF8.encode(buf, payload.engageDisabledKey());
+                ByteBufCodecs.BOOL.encode(buf, payload.selfHasEngagementRing());
                 ByteBufCodecs.BOOL.encode(buf, payload.showMarry());
                 ByteBufCodecs.BOOL.encode(buf, payload.marryEnabled());
                 ByteBufCodecs.STRING_UTF8.encode(buf, payload.marryDisabledKey());
@@ -62,6 +70,10 @@ public record OpenPlayerMenuPayload(
             buf -> new OpenPlayerMenuPayload(
                     UUIDUtil.STREAM_CODEC.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),

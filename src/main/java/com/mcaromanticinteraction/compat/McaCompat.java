@@ -125,6 +125,10 @@ public final class McaCompat {
         return hasInventoryItem(player, stack -> stack.is(ItemsMCA.ENGAGEMENT_RING) || stack.is(ItemsMCA.ENGAGEMENT_RING_RG));
     }
 
+    public static boolean hasWeddingRing(ServerPlayer player) {
+        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG));
+    }
+
     public static boolean hasBouquet(ServerPlayer player) {
         return hasInventoryItem(player, stack -> stack.is(ItemsMCA.BOUQUET));
     }
@@ -196,16 +200,37 @@ public final class McaCompat {
                 }
                 completeDeclare(sender, fakeSpouse);
             }
-            case MCA_MARRY -> {
+            case MCA_ENGAGE -> {
                 if (!BabyCooldownData.areDating(sender.server, sender.getUUID(), fakeSpouse.getUUID())) {
                     sender.sendSystemMessage(
                             Component.translatable("message.mcaromanticinteraction.mca.need_dating")
                                     .withStyle(ChatFormatting.RED));
                     return;
                 }
+                if (PlayerSaveData.get(sender).isMarried() || BabyCooldownData.isEngagedAnyone(sender.server, sender.getUUID())) {
+                    sender.sendSystemMessage(
+                            Component.translatable("message.mcaromanticinteraction.mca.already_engaged")
+                                    .withStyle(ChatFormatting.RED));
+                    return;
+                }
                 if (!hasEngagementRing(sender)) {
                     sender.sendSystemMessage(
                             Component.translatable("message.mcaromanticinteraction.mca.need_engagement_ring")
+                                    .withStyle(ChatFormatting.RED));
+                    return;
+                }
+                completeEngage(sender, fakeSpouse);
+            }
+            case MCA_MARRY -> {
+                if (!BabyCooldownData.areEngaged(sender.server, sender.getUUID(), fakeSpouse.getUUID())) {
+                    sender.sendSystemMessage(
+                            Component.translatable("message.mcaromanticinteraction.mca.need_engaged")
+                                    .withStyle(ChatFormatting.RED));
+                    return;
+                }
+                if (!hasWeddingRing(sender)) {
+                    sender.sendSystemMessage(
+                            Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                                     .withStyle(ChatFormatting.RED));
                     return;
                 }
@@ -311,6 +336,32 @@ public final class McaCompat {
         dispatchPendingRequest(sender, target, RequestType.DECLARE, "message.mcaromanticinteraction.mca.declare_sent");
     }
 
+    public static void sendEngageRequest(ServerPlayer sender, ServerPlayer target) {
+        if (!BabyCooldownData.areDating(sender.server, sender.getUUID(), target.getUUID())) {
+            sender.sendSystemMessage(
+                    Component.translatable("message.mcaromanticinteraction.mca.need_dating")
+                            .withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (PlayerSaveData.get(sender).isMarried()
+                || PlayerSaveData.get(target).isMarried()
+                || BabyCooldownData.isEngagedAnyone(sender.server, sender.getUUID())
+                || BabyCooldownData.isEngagedAnyone(sender.server, target.getUUID())) {
+            sender.sendSystemMessage(
+                    Component.translatable("message.mcaromanticinteraction.mca.already_engaged")
+                            .withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!hasEngagementRing(sender)) {
+            sender.sendSystemMessage(
+                    Component.translatable("message.mcaromanticinteraction.mca.need_engagement_ring")
+                            .withStyle(ChatFormatting.RED));
+            return;
+        }
+
+        dispatchPendingRequest(sender, target, RequestType.ENGAGE, "message.mcaromanticinteraction.mca.engage_sent");
+    }
+
     public static void sendMarriageRequest(ServerPlayer sender, ServerPlayer target) {
         if (!Config.getInstance().allowPlayerMarriage) {
             sender.sendSystemMessage(
@@ -318,9 +369,9 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!BabyCooldownData.areDating(sender.server, sender.getUUID(), target.getUUID())) {
+        if (!BabyCooldownData.areEngaged(sender.server, sender.getUUID(), target.getUUID())) {
             sender.sendSystemMessage(
-                    Component.translatable("message.mcaromanticinteraction.mca.need_dating")
+                    Component.translatable("message.mcaromanticinteraction.mca.need_engaged")
                             .withStyle(ChatFormatting.RED));
             return;
         }
@@ -336,9 +387,9 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasEngagementRing(sender) || !hasEngagementRing(target)) {
+        if (!hasWeddingRing(sender) || !hasWeddingRing(target)) {
             sender.sendSystemMessage(
-                    Component.translatable("message.mcaromanticinteraction.mca.need_engagement_ring")
+                    Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                             .withStyle(ChatFormatting.RED));
             return;
         }
@@ -777,6 +828,7 @@ public final class McaCompat {
 
         switch (type) {
             case DECLARE -> completeDeclare(requester, responder);
+            case ENGAGE -> completeEngage(requester, responder);
             case MARRIAGE -> completeMarriage(requester, responder);
             case PROCREATE -> completeProcreation(requester, responder);
             case ADOPT_GIRL -> completeAdoption(requester, responder, Gender.FEMALE);
@@ -838,11 +890,54 @@ public final class McaCompat {
         }
     }
 
+    private static void completeEngage(ServerPlayer requester, ServerPlayer responder) {
+        if (!BabyCooldownData.areDating(requester.server, requester.getUUID(), responder.getUUID())) {
+            sendMessageIfReal(
+                    requester,
+                    Component.translatable("message.mcaromanticinteraction.mca.need_dating")
+                            .withStyle(ChatFormatting.RED)
+            );
+            return;
+        }
+        if (PlayerSaveData.get(requester).isMarried()
+                || PlayerSaveData.get(responder).isMarried()
+                || BabyCooldownData.isEngagedAnyone(requester.server, requester.getUUID())
+                || BabyCooldownData.isEngagedAnyone(requester.server, responder.getUUID())) {
+            sendMessageIfReal(
+                    responder,
+                    Component.translatable("message.mcaromanticinteraction.mca.already_engaged")
+                            .withStyle(ChatFormatting.RED)
+            );
+            return;
+        }
+        if (!hasEngagementRing(requester)) {
+            sendMessageIfReal(
+                    requester,
+                    Component.translatable("message.mcaromanticinteraction.mca.need_engagement_ring")
+                            .withStyle(ChatFormatting.RED)
+            );
+            return;
+        }
+
+        BabyCooldownData.setEngaged(requester.server, requester.getUUID(), responder.getUUID());
+        Component msg = Component.translatable(
+                "message.mcaromanticinteraction.mca.engage_success",
+                requester.getDisplayName(),
+                responder.getDisplayName()
+        ).withStyle(ChatFormatting.LIGHT_PURPLE);
+        sendMessageIfReal(requester, msg);
+        sendMessageIfReal(responder, msg);
+
+        CelebrationManager.startBabyHearts(requester, responder);
+        playWorldSound(requester, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.15f);
+        playWorldSound(requester, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
+    }
+
     private static void completeMarriage(ServerPlayer proposer, ServerPlayer responder) {
-        if (!BabyCooldownData.areDating(proposer.server, proposer.getUUID(), responder.getUUID())) {
+        if (!BabyCooldownData.areEngaged(proposer.server, proposer.getUUID(), responder.getUUID())) {
             sendMessageIfReal(
                     proposer,
-                    Component.translatable("message.mcaromanticinteraction.mca.need_dating")
+                    Component.translatable("message.mcaromanticinteraction.mca.need_engaged")
                             .withStyle(ChatFormatting.RED)
             );
             return;
@@ -853,8 +948,8 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasEngagementRing(proposer) || (!(responder instanceof FakePlayer) && !hasEngagementRing(responder))) {
-            Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_engagement_ring")
+        if (!hasWeddingRing(proposer) || (!(responder instanceof FakePlayer) && !hasWeddingRing(responder))) {
+            Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                     .withStyle(ChatFormatting.RED);
             sendMessageIfReal(proposer, ringMsg);
             sendMessageIfReal(responder, ringMsg);
@@ -891,7 +986,7 @@ public final class McaCompat {
         int size = player.getInventory().getContainerSize();
         for (int i = 0; i < size; i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (!stack.isEmpty() && (stack.is(ItemsMCA.ENGAGEMENT_RING) || stack.is(ItemsMCA.ENGAGEMENT_RING_RG))) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
                 ItemStack ring;
                 if (stack.getCount() == 1) {
                     ring = stack;

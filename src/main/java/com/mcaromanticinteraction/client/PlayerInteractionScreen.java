@@ -54,6 +54,8 @@ public class PlayerInteractionScreen extends Screen {
 
     private static final Component DECLARE_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.declare");
+    private static final Component ENGAGE_LABEL =
+            Component.translatable("screen.mcaromanticinteraction.option.engage");
     private static final Component MARRY_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.marry");
     private static final Component PROCREATE_LABEL =
@@ -73,6 +75,10 @@ public class PlayerInteractionScreen extends Screen {
     private final boolean declareEnabled;
     private final String declareDisabledKey;
     private final boolean selfHasBouquet;
+    private final boolean showEngage;
+    private final boolean engageEnabled;
+    private final String engageDisabledKey;
+    private final boolean selfHasEngagementRing;
     private final boolean showMarry;
     private final boolean marryEnabled;
     private final String marryDisabledKey;
@@ -87,10 +93,13 @@ public class PlayerInteractionScreen extends Screen {
     private final int selfDivorcePapersCount;
     private final ItemStack bouquetStack;
     private final ItemStack engagementRingStack;
+    private final ItemStack weddingRingStack;
     private final ItemStack divorcePapersStack;
     private final List<PlacedReason> placedReasons = new ArrayList<>();
     private int declareButtonRightX = -1;
     private int declareButtonY = -1;
+    private int engageButtonRightX = -1;
+    private int engageButtonY = -1;
     private int marryButtonRightX = -1;
     private int marryButtonY = -1;
     private int divorceButtonRightX = -1;
@@ -105,6 +114,10 @@ public class PlayerInteractionScreen extends Screen {
             boolean declareEnabled,
             String declareDisabledKey,
             boolean selfHasBouquet,
+            boolean showEngage,
+            boolean engageEnabled,
+            String engageDisabledKey,
+            boolean selfHasEngagementRing,
             boolean showMarry,
             boolean marryEnabled,
             String marryDisabledKey,
@@ -125,6 +138,10 @@ public class PlayerInteractionScreen extends Screen {
         this.declareEnabled = declareEnabled;
         this.declareDisabledKey = declareDisabledKey;
         this.selfHasBouquet = selfHasBouquet;
+        this.showEngage = showEngage;
+        this.engageEnabled = engageEnabled;
+        this.engageDisabledKey = engageDisabledKey;
+        this.selfHasEngagementRing = selfHasEngagementRing;
         this.showMarry = showMarry;
         this.marryEnabled = marryEnabled;
         this.marryDisabledKey = marryDisabledKey;
@@ -144,6 +161,9 @@ public class PlayerInteractionScreen extends Screen {
         this.engagementRingStack = mcaLoaded
                 ? McaClientCompat.createEngagementRingStack()
                 : ItemStack.EMPTY;
+        this.weddingRingStack = mcaLoaded
+                ? McaClientCompat.createWeddingRingStack()
+                : ItemStack.EMPTY;
         this.divorcePapersStack = mcaLoaded
                 ? McaClientCompat.createDivorcePapersStack()
                 : ItemStack.EMPTY;
@@ -157,6 +177,10 @@ public class PlayerInteractionScreen extends Screen {
                 payload.declareEnabled(),
                 payload.declareDisabledKey(),
                 payload.selfHasBouquet(),
+                payload.showEngage(),
+                payload.engageEnabled(),
+                payload.engageDisabledKey(),
+                payload.selfHasEngagementRing(),
                 payload.showMarry(),
                 payload.marryEnabled(),
                 payload.marryDisabledKey(),
@@ -178,6 +202,8 @@ public class PlayerInteractionScreen extends Screen {
         this.placedReasons.clear();
         this.declareButtonRightX = -1;
         this.declareButtonY = -1;
+        this.engageButtonRightX = -1;
+        this.engageButtonY = -1;
         this.marryButtonRightX = -1;
         this.marryButtonY = -1;
         this.divorceButtonRightX = -1;
@@ -190,6 +216,12 @@ public class PlayerInteractionScreen extends Screen {
                         ? Component.translatable(this.declareDisabledKey)
                         : null;
                 options.add(new OptionEntry(DECLARE_LABEL, () -> selectOption(Action.MCA_DECLARE), this.declareEnabled, declareReason));
+            }
+            if (this.showEngage) {
+                Component engageReason = !this.engageEnabled && !this.engageDisabledKey.isEmpty()
+                        ? Component.translatable(this.engageDisabledKey)
+                        : null;
+                options.add(new OptionEntry(ENGAGE_LABEL, () -> selectOption(Action.MCA_ENGAGE), this.engageEnabled, engageReason));
             }
             if (this.showMarry) {
                 Component marryReason = !this.marryEnabled && !this.marryDisabledKey.isEmpty()
@@ -274,6 +306,9 @@ public class PlayerInteractionScreen extends Screen {
             if (entry.label() == DECLARE_LABEL) {
                 this.declareButtonRightX = buttonX + BUTTON_WIDTH;
                 this.declareButtonY = currentY;
+            } else if (entry.label() == ENGAGE_LABEL) {
+                this.engageButtonRightX = buttonX + BUTTON_WIDTH;
+                this.engageButtonY = currentY;
             } else if (entry.label() == MARRY_LABEL) {
                 this.marryButtonRightX = buttonX + BUTTON_WIDTH;
                 this.marryButtonY = currentY;
@@ -345,8 +380,25 @@ public class PlayerInteractionScreen extends Screen {
         renderTitleImage(guiGraphics);
         renderDisabledReasons(guiGraphics);
         renderBouquetIndicator(guiGraphics, mouseX, mouseY);
+        renderEngageRingIndicator(guiGraphics, mouseX, mouseY);
         renderEngagementRingIndicators(guiGraphics, mouseX, mouseY);
         renderDivorcePapersIndicator(guiGraphics, mouseX, mouseY);
+    }
+
+    private void renderEngageRingIndicator(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        if (!this.showEngage || this.engageButtonRightX < 0 || this.engagementRingStack.isEmpty()) {
+            return;
+        }
+        int boxX = this.engageButtonRightX + RING_BOX_GAP;
+        int boxY = this.engageButtonY;
+        renderItemStatusBox(guiGraphics, boxX, boxY, this.engagementRingStack, this.selfHasEngagementRing);
+
+        if (isInsideBox(boxX, boxY, mouseX, mouseY)) {
+            String key = this.selfHasEngagementRing
+                    ? "screen.mcaromanticinteraction.engage_ring.self_ok"
+                    : "screen.mcaromanticinteraction.engage_ring.self_missing";
+            guiGraphics.renderTooltip(this.font, Component.translatable(key), mouseX, mouseY);
+        }
     }
 
     private void renderBouquetIndicator(GuiGraphics guiGraphics, int mouseX, int mouseY) {
@@ -366,25 +418,25 @@ public class PlayerInteractionScreen extends Screen {
     }
 
     private void renderEngagementRingIndicators(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        if (!this.showMarry || this.marryButtonRightX < 0 || this.engagementRingStack.isEmpty()) {
+        if (!this.showMarry || this.marryButtonRightX < 0 || this.weddingRingStack.isEmpty()) {
             return;
         }
         int selfBoxX = this.marryButtonRightX + RING_BOX_GAP;
         int targetBoxX = selfBoxX + RING_BOX_SIZE + RING_BOX_PAIR_GAP;
         int boxY = this.marryButtonY;
 
-        renderItemStatusBox(guiGraphics, selfBoxX, boxY, this.engagementRingStack, this.selfHasRing);
-        renderItemStatusBox(guiGraphics, targetBoxX, boxY, this.engagementRingStack, this.targetHasRing);
+        renderItemStatusBox(guiGraphics, selfBoxX, boxY, this.weddingRingStack, this.selfHasRing);
+        renderItemStatusBox(guiGraphics, targetBoxX, boxY, this.weddingRingStack, this.targetHasRing);
 
         if (isInsideBox(selfBoxX, boxY, mouseX, mouseY)) {
             String key = this.selfHasRing
-                    ? "screen.mcaromanticinteraction.ring.self_ok"
-                    : "screen.mcaromanticinteraction.ring.self_missing";
+                    ? "screen.mcaromanticinteraction.wedding_ring.self_ok"
+                    : "screen.mcaromanticinteraction.wedding_ring.self_missing";
             guiGraphics.renderTooltip(this.font, Component.translatable(key), mouseX, mouseY);
         } else if (isInsideBox(targetBoxX, boxY, mouseX, mouseY)) {
             String key = this.targetHasRing
-                    ? "screen.mcaromanticinteraction.ring.target_ok"
-                    : "screen.mcaromanticinteraction.ring.target_missing";
+                    ? "screen.mcaromanticinteraction.wedding_ring.target_ok"
+                    : "screen.mcaromanticinteraction.wedding_ring.target_missing";
             guiGraphics.renderTooltip(this.font, Component.translatable(key, this.targetName), mouseX, mouseY);
         }
     }

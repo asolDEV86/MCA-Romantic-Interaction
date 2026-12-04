@@ -514,12 +514,13 @@ public class InteractionTest {
         boolean mcaLoaded = ModList.get().isLoaded("mca");
         boolean marriedTogether = mcaLoaded && McaCompat.areMarriedToEntity(serverPlayer, target.getUUID());
         boolean datingTogether = mcaLoaded && BabyCooldownData.areDating(serverPlayer.server, serverPlayer.getUUID(), target.getUUID());
+        boolean engagedTogether = mcaLoaded && BabyCooldownData.areEngaged(serverPlayer.server, serverPlayer.getUUID(), target.getUUID());
         boolean senderMarried = mcaLoaded && McaCompat.isEntityMarried(serverPlayer, serverPlayer.getUUID());
         boolean targetMarried = mcaLoaded && McaCompat.isEntityMarried(serverPlayer, target.getUUID());
         boolean senderDating = mcaLoaded && BabyCooldownData.isDatingAnyone(serverPlayer.server, serverPlayer.getUUID());
         boolean targetDating = mcaLoaded && BabyCooldownData.isDatingAnyone(serverPlayer.server, target.getUUID());
 
-        boolean showDeclare = mcaLoaded && !marriedTogether && !datingTogether;
+        boolean showDeclare = mcaLoaded && !marriedTogether && !datingTogether && !engagedTogether;
         boolean selfHasBouquet = mcaLoaded && McaCompat.hasBouquet(serverPlayer);
         boolean declareEnabled = showDeclare && !senderMarried && !targetMarried && !senderDating && !targetDating && selfHasBouquet;
         String declareDisabledKey = "";
@@ -533,10 +534,24 @@ public class InteractionTest {
             }
         }
 
-        boolean showMarry = mcaLoaded && datingTogether && !marriedTogether;
-        boolean selfHasRing = mcaLoaded && McaCompat.hasEngagementRing(serverPlayer);
+        boolean showEngage = mcaLoaded && datingTogether && !engagedTogether && !marriedTogether;
+        boolean selfHasEngagementRing = mcaLoaded && McaCompat.hasEngagementRing(serverPlayer);
+        boolean engageEnabled = showEngage && !senderMarried && !targetMarried && selfHasEngagementRing;
+        String engageDisabledKey = "";
+        if (showEngage && !engageEnabled) {
+            if (senderMarried) {
+                engageDisabledKey = "screen.mcaromanticinteraction.reason.self_married";
+            } else if (targetMarried) {
+                engageDisabledKey = "screen.mcaromanticinteraction.reason.target_married";
+            } else {
+                engageDisabledKey = "screen.mcaromanticinteraction.reason.need_engagement_ring_single";
+            }
+        }
+
+        boolean showMarry = mcaLoaded && engagedTogether && !marriedTogether;
+        boolean selfHasRing = mcaLoaded && McaCompat.hasWeddingRing(serverPlayer);
         boolean targetHasRing = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
-                || McaCompat.hasEngagementRing(targetPlayer));
+                || McaCompat.hasWeddingRing(targetPlayer));
         boolean marryEnabled = showMarry && !senderMarried && !targetMarried && selfHasRing && targetHasRing;
         String marryDisabledKey = "";
         if (showMarry && !marryEnabled) {
@@ -545,7 +560,7 @@ public class InteractionTest {
             } else if (targetMarried) {
                 marryDisabledKey = "screen.mcaromanticinteraction.reason.target_married";
             } else {
-                marryDisabledKey = "screen.mcaromanticinteraction.reason.need_engagement_ring";
+                marryDisabledKey = "screen.mcaromanticinteraction.reason.need_wedding_ring";
             }
         }
         int selfCooldown = BabyCooldownData.getRemainingSeconds(serverPlayer.server, serverPlayer.getUUID());
@@ -554,7 +569,7 @@ public class InteractionTest {
                 : 0;
         int babyCooldownSeconds = Math.max(selfCooldown, targetCooldown);
         int kissCooldownSeconds = BabyCooldownData.getKissRemainingSeconds(serverPlayer.server, serverPlayer.getUUID());
-        boolean showCoupleActions = mcaLoaded && (datingTogether || marriedTogether);
+        boolean showCoupleActions = mcaLoaded && (datingTogether || engagedTogether || marriedTogether);
         boolean secondActionEnabled = showCoupleActions && marriedTogether && babyCooldownSeconds == 0;
         boolean sameGender = mcaLoaded && McaCompat.isSameGender(serverPlayer, target.getUUID());
         int selfDivorcePapersCount = mcaLoaded
@@ -572,6 +587,10 @@ public class InteractionTest {
                         declareEnabled,
                         declareDisabledKey,
                         selfHasBouquet,
+                        showEngage,
+                        engageEnabled,
+                        engageDisabledKey,
+                        selfHasEngagementRing,
                         showMarry,
                         marryEnabled,
                         marryDisabledKey,

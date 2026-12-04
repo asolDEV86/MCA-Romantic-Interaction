@@ -55,6 +55,7 @@ public record PlayerInteractionPayload(UUID targetUuid, Action action) implement
                 }
                 switch (payload.action()) {
                     case MCA_DECLARE -> McaCompat.sendDeclareRequest(sender, target);
+                    case MCA_ENGAGE -> McaCompat.sendEngageRequest(sender, target);
                     case MCA_MARRY -> McaCompat.sendMarriageRequest(sender, target);
                     case MCA_PROCREATE -> McaCompat.sendProcreateRequest(sender, target);
                     case MCA_ADOPT_GIRL -> McaCompat.sendAdoptRequest(sender, target, true);
@@ -74,6 +75,7 @@ public record PlayerInteractionPayload(UUID targetUuid, Action action) implement
 
     public enum Action {
         MCA_DECLARE,
+        MCA_ENGAGE,
         MCA_MARRY,
         MCA_PROCREATE,
         MCA_ADOPT_GIRL,

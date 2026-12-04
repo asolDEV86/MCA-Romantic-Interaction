@@ -19,10 +19,12 @@ public class BabyCooldownData extends SavedData {
     private static final String TAG_COOLDOWNS = "Cooldowns";
     private static final String TAG_KISS_COOLDOWNS = "KissCooldowns";
     private static final String TAG_DATING_PARTNERS = "DatingPartners";
+    private static final String TAG_ENGAGED_PARTNERS = "EngagedPartners";
 
     private final Map<UUID, Long> cooldownExpiryMs = new HashMap<>();
     private final Map<UUID, Long> kissCooldownExpiryMs = new HashMap<>();
     private final Map<UUID, UUID> datingPartners = new HashMap<>();
+    private final Map<UUID, UUID> engagedPartners = new HashMap<>();
 
     public BabyCooldownData() {}
 
@@ -100,9 +102,31 @@ public class BabyCooldownData extends SavedData {
         if (data.datingPartners.remove(playerB) != null) {
             changed = true;
         }
+        if (data.engagedPartners.remove(playerA) != null) {
+            changed = true;
+        }
+        if (data.engagedPartners.remove(playerB) != null) {
+            changed = true;
+        }
         if (changed) {
             data.setDirty();
         }
+    }
+
+    public static boolean areEngaged(MinecraftServer server, UUID playerA, UUID playerB) {
+        UUID partner = get(server).engagedPartners.get(playerA);
+        return partner != null && partner.equals(playerB);
+    }
+
+    public static boolean isEngagedAnyone(MinecraftServer server, UUID playerUuid) {
+        return get(server).engagedPartners.containsKey(playerUuid);
+    }
+
+    public static void setEngaged(MinecraftServer server, UUID playerA, UUID playerB) {
+        BabyCooldownData data = get(server);
+        data.engagedPartners.put(playerA, playerB);
+        data.engagedPartners.put(playerB, playerA);
+        data.setDirty();
     }
 
     public static void clearAllForPlayer(MinecraftServer server, UUID playerUuid) {
@@ -114,6 +138,11 @@ public class BabyCooldownData extends SavedData {
         UUID partner = data.datingPartners.remove(playerUuid);
         if (partner != null) {
             data.datingPartners.remove(partner, playerUuid);
+            changed = true;
+        }
+        UUID engagedPartner = data.engagedPartners.remove(playerUuid);
+        if (engagedPartner != null) {
+            data.engagedPartners.remove(engagedPartner, playerUuid);
             changed = true;
         }
         if (changed) {
@@ -139,14 +168,18 @@ public class BabyCooldownData extends SavedData {
         long now = System.currentTimeMillis();
         loadMap(tag.getCompound(TAG_COOLDOWNS), data.cooldownExpiryMs, now);
         loadMap(tag.getCompound(TAG_KISS_COOLDOWNS), data.kissCooldownExpiryMs, now);
-        CompoundTag datingTag = tag.getCompound(TAG_DATING_PARTNERS);
-        for (String key : datingTag.getAllKeys()) {
+        loadUuidMap(tag.getCompound(TAG_DATING_PARTNERS), data.datingPartners);
+        loadUuidMap(tag.getCompound(TAG_ENGAGED_PARTNERS), data.engagedPartners);
+        return data;
+    }
+
+    private static void loadUuidMap(CompoundTag mapTag, Map<UUID, UUID> target) {
+        for (String key : mapTag.getAllKeys()) {
             try {
-                data.datingPartners.put(UUID.fromString(key), UUID.fromString(datingTag.getString(key)));
+                target.put(UUID.fromString(key), UUID.fromString(mapTag.getString(key)));
             } catch (IllegalArgumentException ignored) {
             }
         }
-        return data;
     }
 
     private static void loadMap(CompoundTag mapTag, Map<UUID, Long> target, long now) {
@@ -167,12 +200,17 @@ public class BabyCooldownData extends SavedData {
         long now = System.currentTimeMillis();
         tag.put(TAG_COOLDOWNS, saveMap(this.cooldownExpiryMs, now));
         tag.put(TAG_KISS_COOLDOWNS, saveMap(this.kissCooldownExpiryMs, now));
-        CompoundTag datingTag = new CompoundTag();
-        for (Map.Entry<UUID, UUID> entry : this.datingPartners.entrySet()) {
-            datingTag.putString(entry.getKey().toString(), entry.getValue().toString());
-        }
-        tag.put(TAG_DATING_PARTNERS, datingTag);
+        tag.put(TAG_DATING_PARTNERS, saveUuidMap(this.datingPartners));
+        tag.put(TAG_ENGAGED_PARTNERS, saveUuidMap(this.engagedPartners));
         return tag;
+    }
+
+    private static CompoundTag saveUuidMap(Map<UUID, UUID> source) {
+        CompoundTag mapTag = new CompoundTag();
+        for (Map.Entry<UUID, UUID> entry : source.entrySet()) {
+            mapTag.putString(entry.getKey().toString(), entry.getValue().toString());
+        }
+        return mapTag;
     }
 
     private static CompoundTag saveMap(Map<UUID, Long> source, long now) {

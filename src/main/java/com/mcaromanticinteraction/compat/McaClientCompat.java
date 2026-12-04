@@ -32,6 +32,10 @@ public final class McaClientCompat {
         return new ItemStack(ItemsMCA.ENGAGEMENT_RING);
     }
 
+    public static ItemStack createWeddingRingStack() {
+        return new ItemStack(ItemsMCA.WEDDING_RING);
+    }
+
     public static ItemStack createDivorcePapersStack() {
         return new ItemStack(ItemsMCA.DIVORCE_PAPERS);
     }
@@ -76,7 +80,10 @@ public final class McaClientCompat {
             }
             return;
         }
-        if (stack.is(ItemsMCA.ENGAGEMENT_RING) || stack.is(ItemsMCA.ENGAGEMENT_RING_RG)) {
+        if (stack.is(ItemsMCA.WEDDING_RING)
+                || stack.is(ItemsMCA.WEDDING_RING_RG)
+                || stack.is(ItemsMCA.ENGAGEMENT_RING)
+                || stack.is(ItemsMCA.ENGAGEMENT_RING_RG)) {
             CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
             if (customData != null) {
                 CompoundTag tag = customData.copyTag();
