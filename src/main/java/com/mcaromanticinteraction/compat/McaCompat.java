@@ -810,8 +810,7 @@ public final class McaCompat {
         sendMessageIfReal(responder, msg);
 
         CelebrationManager.startBabyHearts(requester, responder);
-        playWorldSound(requester, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.15f);
-        playWorldSound(requester, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
+        playWorldSound(requester, SoundEvents.ARROW_HIT_PLAYER, 0.9f, 1.0f);
     }
 
     private static void completeMarriage(ServerPlayer proposer, ServerPlayer responder) {
