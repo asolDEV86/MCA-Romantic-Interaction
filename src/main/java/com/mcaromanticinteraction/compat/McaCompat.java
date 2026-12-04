@@ -980,6 +980,7 @@ public final class McaCompat {
             CelebrationManager.startMarriageFireworks(proposer, responder);
             CelebrationManager.startBabyHearts(proposer, responder);
             playWorldSound(proposer, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.0f);
+            BabyCooldownData.addMarriageRecord(proposer.server, nameA, nameB);
             recordPlayerMarriageInCivilRegistry(proposer, responder, nameA, nameB);
             syncPartnerTagsIfNeeded(proposer.server, true);
         }
