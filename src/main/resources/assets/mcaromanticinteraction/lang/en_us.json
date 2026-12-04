@@ -69,10 +69,6 @@
   "tooltip.mcaromanticinteraction.signed_divorce_papers": "Signed with %s (Right-click to view)",
   "item.mcaromanticinteraction.married_ring": "%s & %s's Ring",
   "tooltip.mcaromanticinteraction.married_ring": "Married: %s & %s",
-  "item.mcaromanticinteraction.player_civil_registry": "Player Civil Registry",
-  "item.mcaromanticinteraction.player_civil_registry.tooltip": "Literate players keep track of all kind of events in this kind of books.",
-  "screen.mcaromanticinteraction.player_civil_registry.empty": "No married players recorded yet.",
-  "screen.mcaromanticinteraction.player_civil_registry.entry": "%s and %s are now married!",
 
   "message.mcaromanticinteraction.mca.target_already_married": "%s is already married.",
   "message.mcaromanticinteraction.mca.already_has_partner": "You already have a partner.",

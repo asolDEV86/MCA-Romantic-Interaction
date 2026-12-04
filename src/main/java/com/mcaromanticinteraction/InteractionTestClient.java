@@ -7,7 +7,6 @@ import com.mcaromanticinteraction.client.DivorceSignatureScreen;
 import com.mcaromanticinteraction.client.HoldInteractHandler;
 import com.mcaromanticinteraction.client.PartnerRequestScreen;
 import com.mcaromanticinteraction.client.PartnerTagClientCache;
-import com.mcaromanticinteraction.client.PlayerCivilRegistryScreen;
 import com.mcaromanticinteraction.client.PlayerInteractionScreen;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
@@ -36,7 +35,6 @@ public class InteractionTestClient {
         // Do not forget to add translations for your config options to the en_us.json file.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         InteractionTest.setOpenPlayerMenuHandler(PlayerInteractionScreen::open);
-        InteractionTest.setOpenPlayerCivilRegistryHandler(PlayerCivilRegistryScreen::open);
         InteractionTest.setPartnerRequestHandler(PartnerRequestScreen::open);
         InteractionTest.setDivorceOfferHandler(DivorceDemandScreen::open);
         InteractionTest.setDivorcePaymentHandler(DivorcePaymentScreen::open);

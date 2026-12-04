@@ -61,10 +61,6 @@
   "tooltip.mcaromanticinteraction.signed_divorce_papers": "Firmado con %s (Clic derecho para ver)",
   "item.mcaromanticinteraction.married_ring": "Anillo de %s y %s",
   "tooltip.mcaromanticinteraction.married_ring": "Casados: %s y %s",
-  "item.mcaromanticinteraction.player_civil_registry": "Registro Civil de Jugadores",
-  "item.mcaromanticinteraction.player_civil_registry.tooltip": "Los jugadores alfabetizados llevan un registro de todo tipo de eventos en este tipo de libros.",
-  "screen.mcaromanticinteraction.player_civil_registry.empty": "No hay jugadores casados registrados aún.",
-  "screen.mcaromanticinteraction.player_civil_registry.entry": "¡%s y %s ahora están casados!",
 
   "message.mcaromanticinteraction.mca.target_already_married": "%s ya está casado/a.",
   "message.mcaromanticinteraction.mca.already_has_partner": "Ya tienes pareja.",

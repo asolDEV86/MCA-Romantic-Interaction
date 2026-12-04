@@ -18,7 +18,6 @@ import com.mcaromanticinteraction.network.DivorcePaymentResponsePayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
 import com.mcaromanticinteraction.network.DivorceSignatureSubmitPayload;
 import com.mcaromanticinteraction.network.EndPlayerInteractionPayload;
-import com.mcaromanticinteraction.network.OpenPlayerCivilRegistryPayload;
 import com.mcaromanticinteraction.network.OpenPlayerMenuPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestResponsePayload;
@@ -42,8 +41,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +51,6 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -65,8 +61,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(InteractionTest.MODID)
@@ -77,14 +71,7 @@ public class InteractionTest {
     private static final String LEGACY_DEBUG_PLAYER_TAG = "interactiontest:debug_player";
     // Directly reference a slf4j logger
     public static final Logger LOGGER = LogUtils.getLogger();
-    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
-    public static final DeferredItem<Item> PLAYER_CIVIL_REGISTRY = ITEMS.register(
-            "player_civil_registry",
-            () -> new PlayerCivilRegistryItem(new Item.Properties().stacksTo(1))
-    );
-
     private static Consumer<OpenPlayerMenuPayload> openPlayerMenuHandler = payload -> {};
-    private static Consumer<OpenPlayerCivilRegistryPayload> openPlayerCivilRegistryHandler = payload -> {};
     private static Consumer<PartnerRequestPayload> partnerRequestHandler = payload -> {};
     private static Consumer<DivorceOfferPayload> divorceOfferHandler = payload -> {};
     private static Consumer<DivorcePaymentPayload> divorcePaymentHandler = payload -> {};
@@ -98,26 +85,10 @@ public class InteractionTest {
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_TARGET = new HashMap<>();
 
     public InteractionTest(IEventBus modEventBus, ModContainer modContainer) {
-        ITEMS.register(modEventBus);
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(new CelebrationManager());
         modEventBus.addListener(this::registerPayloads);
-        modEventBus.addListener(this::addCreativeTabItems);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
-    }
-
-    private void addCreativeTabItems(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(PLAYER_CIVIL_REGISTRY);
-        }
-    }
-
-    public static void setOpenPlayerCivilRegistryHandler(Consumer<OpenPlayerCivilRegistryPayload> handler) {
-        openPlayerCivilRegistryHandler = handler;
-    }
-
-    public static void handleOpenPlayerCivilRegistryClient(OpenPlayerCivilRegistryPayload payload) {
-        openPlayerCivilRegistryHandler.accept(payload);
     }
 
     public static void setOpenPlayerMenuHandler(Consumer<OpenPlayerMenuPayload> handler) {
@@ -226,11 +197,6 @@ public class InteractionTest {
                 OpenPlayerMenuPayload.TYPE,
                 OpenPlayerMenuPayload.STREAM_CODEC,
                 OpenPlayerMenuPayload::handleOnClient
-        );
-        registrar.playToClient(
-                OpenPlayerCivilRegistryPayload.TYPE,
-                OpenPlayerCivilRegistryPayload.STREAM_CODEC,
-                OpenPlayerCivilRegistryPayload::handleOnClient
         );
         registrar.playToClient(
                 PartnerRequestPayload.TYPE,

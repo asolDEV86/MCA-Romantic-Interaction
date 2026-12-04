@@ -32,11 +32,8 @@ import net.conczin.mca.item.BabyItem;
 import net.conczin.mca.item.components.BabyParentsComponent;
 import net.conczin.mca.registry.DataComponentsMCA;
 import net.conczin.mca.registry.ItemsMCA;
-import net.conczin.mca.server.world.data.CivilRegistryManager;
 import net.conczin.mca.server.world.data.FamilyTree;
 import net.conczin.mca.server.world.data.PlayerSaveData;
-import net.conczin.mca.server.world.data.Village;
-import net.conczin.mca.server.world.data.VillageManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -980,45 +977,7 @@ public final class McaCompat {
             CelebrationManager.startMarriageFireworks(proposer, responder);
             CelebrationManager.startBabyHearts(proposer, responder);
             playWorldSound(proposer, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.0f);
-            BabyCooldownData.addMarriageRecord(proposer.server, nameA, nameB);
-            recordPlayerMarriageInCivilRegistry(proposer, responder, nameA, nameB);
             syncPartnerTagsIfNeeded(proposer.server, true);
-        }
-    }
-
-    private static void recordPlayerMarriageInCivilRegistry(
-            ServerPlayer proposer,
-            ServerPlayer responder,
-            String nameA,
-            String nameB
-    ) {
-        ServerLevel level = proposer.serverLevel();
-        VillageManager manager = VillageManager.get(level);
-        Village village = PlayerSaveData.get(proposer).getLastSeenVillage(manager)
-                .or(() -> PlayerSaveData.get(responder).getLastSeenVillage(manager))
-                .or(() -> manager.findNearestVillage(proposer))
-                .or(() -> manager.findNearestVillage(responder))
-                .orElse(null);
-
-        if (village == null) {
-            double bestDistSqr = Double.MAX_VALUE;
-            for (Village candidate : manager) {
-                double distSqr = candidate.getCenter().distSqr(proposer.blockPosition());
-                if (distSqr < bestDistSqr) {
-                    bestDistSqr = distSqr;
-                    village = candidate;
-                }
-            }
-        }
-
-        if (village != null) {
-            village.getCivilRegistry().ifPresent(registry ->
-                    registry.addText(Component.translatable(
-                            "events.marry",
-                            Component.literal(nameA),
-                            Component.literal(nameB)
-                    ))
-            );
         }
     }
 

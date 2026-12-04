@@ -1,16 +1,11 @@
 package com.mcaromanticinteraction;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -25,13 +20,11 @@ public class BabyCooldownData extends SavedData {
     private static final String TAG_KISS_COOLDOWNS = "KissCooldowns";
     private static final String TAG_DATING_PARTNERS = "DatingPartners";
     private static final String TAG_ENGAGED_PARTNERS = "EngagedPartners";
-    private static final String TAG_MARRIAGE_RECORDS = "MarriageRecords";
 
     private final Map<UUID, Long> cooldownExpiryMs = new HashMap<>();
     private final Map<UUID, Long> kissCooldownExpiryMs = new HashMap<>();
     private final Map<UUID, UUID> datingPartners = new HashMap<>();
     private final Map<UUID, UUID> engagedPartners = new HashMap<>();
-    private final List<String> marriageRecords = new ArrayList<>();
 
     public BabyCooldownData() {}
 
@@ -120,16 +113,6 @@ public class BabyCooldownData extends SavedData {
         }
     }
 
-    public static void addMarriageRecord(MinecraftServer server, String nameA, String nameB) {
-        BabyCooldownData data = get(server);
-        data.marriageRecords.addFirst(nameA + "|" + nameB);
-        data.setDirty();
-    }
-
-    public static List<String> getMarriageRecords(MinecraftServer server) {
-        return List.copyOf(get(server).marriageRecords);
-    }
-
     public static boolean areEngaged(MinecraftServer server, UUID playerA, UUID playerB) {
         UUID partner = get(server).engagedPartners.get(playerA);
         return partner != null && partner.equals(playerB);
@@ -187,10 +170,6 @@ public class BabyCooldownData extends SavedData {
         loadMap(tag.getCompound(TAG_KISS_COOLDOWNS), data.kissCooldownExpiryMs, now);
         loadUuidMap(tag.getCompound(TAG_DATING_PARTNERS), data.datingPartners);
         loadUuidMap(tag.getCompound(TAG_ENGAGED_PARTNERS), data.engagedPartners);
-        ListTag recordsTag = tag.getList(TAG_MARRIAGE_RECORDS, Tag.TAG_STRING);
-        for (int i = 0; i < recordsTag.size(); i++) {
-            data.marriageRecords.add(recordsTag.getString(i));
-        }
         return data;
     }
 
@@ -223,11 +202,6 @@ public class BabyCooldownData extends SavedData {
         tag.put(TAG_KISS_COOLDOWNS, saveMap(this.kissCooldownExpiryMs, now));
         tag.put(TAG_DATING_PARTNERS, saveUuidMap(this.datingPartners));
         tag.put(TAG_ENGAGED_PARTNERS, saveUuidMap(this.engagedPartners));
-        ListTag recordsTag = new ListTag();
-        for (String record : this.marriageRecords) {
-            recordsTag.add(StringTag.valueOf(record));
-        }
-        tag.put(TAG_MARRIAGE_RECORDS, recordsTag);
         return tag;
     }
 
