@@ -38,7 +38,8 @@ public record OpenPlayerMenuPayload(
         int kissCooldownSeconds,
         boolean sameGender,
         boolean showDivorce,
-        int selfDivorcePapersCount
+        boolean selfHasDivorcePapers,
+        boolean targetHasDivorcePapers
 ) implements CustomPacketPayload {
     public static final Type<OpenPlayerMenuPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "open_player_menu"));
@@ -67,7 +68,8 @@ public record OpenPlayerMenuPayload(
                 ByteBufCodecs.VAR_INT.encode(buf, payload.kissCooldownSeconds());
                 ByteBufCodecs.BOOL.encode(buf, payload.sameGender());
                 ByteBufCodecs.BOOL.encode(buf, payload.showDivorce());
-                ByteBufCodecs.VAR_INT.encode(buf, payload.selfDivorcePapersCount());
+                ByteBufCodecs.BOOL.encode(buf, payload.selfHasDivorcePapers());
+                ByteBufCodecs.BOOL.encode(buf, payload.targetHasDivorcePapers());
             },
             buf -> new OpenPlayerMenuPayload(
                     UUIDUtil.STREAM_CODEC.decode(buf),
@@ -92,7 +94,8 @@ public record OpenPlayerMenuPayload(
                     ByteBufCodecs.VAR_INT.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf)
+                    ByteBufCodecs.BOOL.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf)
             )
     );
 

@@ -134,22 +134,7 @@ public final class McaCompat {
     }
 
     public static boolean hasDivorcePapers(ServerPlayer player) {
-        return countUnsignedDivorcePapers(player) >= 2;
-    }
-
-    public static int countUnsignedDivorcePapers(ServerPlayer player) {
-        int total = 0;
-        for (ItemStack stack : player.getInventory().items) {
-            if (stack.is(ItemsMCA.DIVORCE_PAPERS) && !isSignedDivorcePaper(stack)) {
-                total += stack.getCount();
-            }
-        }
-        for (ItemStack stack : player.getInventory().offhand) {
-            if (stack.is(ItemsMCA.DIVORCE_PAPERS) && !isSignedDivorcePaper(stack)) {
-                total += stack.getCount();
-            }
-        }
-        return total;
+        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.DIVORCE_PAPERS) && !isSignedDivorcePaper(stack));
     }
 
     public static boolean isSignedDivorcePaper(ItemStack stack) {
@@ -499,7 +484,7 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasDivorcePapers(sender)) {
+        if (!hasDivorcePapers(sender) || !hasDivorcePapers(target)) {
             sender.sendSystemMessage(
                     Component.translatable("message.mcaromanticinteraction.mca.need_divorce_papers")
                             .withStyle(ChatFormatting.RED));
@@ -654,7 +639,13 @@ public final class McaCompat {
     }
 
     private static void completeDivorce(ServerPlayer initiator, ServerPlayer spouse, int paidDiamonds) {
-        transferOneUnsignedPaper(initiator, spouse);
+        if (!hasDivorcePapers(initiator) || (!(spouse instanceof FakePlayer) && !hasDivorcePapers(spouse))) {
+            Component paperMsg = Component.translatable("message.mcaromanticinteraction.mca.need_divorce_papers")
+                    .withStyle(ChatFormatting.RED);
+            sendMessageIfReal(initiator, paperMsg);
+            sendMessageIfReal(spouse, paperMsg);
+            return;
+        }
 
         PENDING_REQUESTS.remove(initiator.getUUID());
         PENDING_REQUESTS.remove(spouse.getUUID());
@@ -693,25 +684,6 @@ public final class McaCompat {
         if (!(spouse instanceof FakePlayer)) {
             PENDING_SIGNED_PAPERS.add(spouse.getUUID());
             PacketDistributor.sendToPlayer(spouse, new DivorceSignaturePayload(getResolvedName(initiator)));
-        }
-    }
-
-    private static void transferOneUnsignedPaper(ServerPlayer initiator, ServerPlayer spouse) {
-        int size = initiator.getInventory().getContainerSize();
-        for (int i = 0; i < size; i++) {
-            ItemStack stack = initiator.getInventory().getItem(i);
-            if (stack.is(ItemsMCA.DIVORCE_PAPERS) && !isSignedDivorcePaper(stack)) {
-                stack.shrink(1);
-                initiator.inventoryMenu.broadcastChanges();
-                if (!(spouse instanceof FakePlayer)) {
-                    ItemStack copy = new ItemStack(ItemsMCA.DIVORCE_PAPERS, 1);
-                    if (!spouse.addItem(copy)) {
-                        spouse.drop(copy, false);
-                    }
-                    spouse.inventoryMenu.broadcastChanges();
-                }
-                return;
-            }
         }
     }
 

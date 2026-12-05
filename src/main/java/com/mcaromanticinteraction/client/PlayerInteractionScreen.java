@@ -91,7 +91,8 @@ public class PlayerInteractionScreen extends Screen {
     private final int kissCooldownSeconds;
     private final boolean sameGender;
     private final boolean showDivorce;
-    private final int selfDivorcePapersCount;
+    private final boolean selfHasDivorcePapers;
+    private final boolean targetHasDivorcePapers;
     private final ItemStack bouquetStack;
     private final ItemStack engagementRingStack;
     private final ItemStack weddingRingStack;
@@ -131,7 +132,8 @@ public class PlayerInteractionScreen extends Screen {
             int kissCooldownSeconds,
             boolean sameGender,
             boolean showDivorce,
-            int selfDivorcePapersCount
+            boolean selfHasDivorcePapers,
+            boolean targetHasDivorcePapers
     ) {
         super(Component.literal("Romantic Interaction"));
         this.targetUuid = targetUuid;
@@ -156,7 +158,8 @@ public class PlayerInteractionScreen extends Screen {
         this.kissCooldownSeconds = kissCooldownSeconds;
         this.sameGender = sameGender;
         this.showDivorce = showDivorce;
-        this.selfDivorcePapersCount = selfDivorcePapersCount;
+        this.selfHasDivorcePapers = selfHasDivorcePapers;
+        this.targetHasDivorcePapers = targetHasDivorcePapers;
         boolean mcaLoaded = ModList.get().isLoaded("mca");
         this.bouquetStack = mcaLoaded
                 ? McaClientCompat.createBouquetStack()
@@ -196,7 +199,8 @@ public class PlayerInteractionScreen extends Screen {
                 payload.kissCooldownSeconds(),
                 payload.sameGender(),
                 payload.showDivorce(),
-                payload.selfDivorcePapersCount()
+                payload.selfHasDivorcePapers(),
+                payload.targetHasDivorcePapers()
         ));
     }
 
@@ -276,14 +280,14 @@ public class PlayerInteractionScreen extends Screen {
                 ));
             }
             if (this.showDivorce) {
-                boolean hasTwoPapers = this.selfDivorcePapersCount >= 2;
-                Component divorceReason = hasTwoPapers
+                boolean bothHavePapers = this.selfHasDivorcePapers && this.targetHasDivorcePapers;
+                Component divorceReason = bothHavePapers
                         ? null
                         : Component.translatable("screen.mcaromanticinteraction.reason.need_divorce_papers");
                 options.add(new OptionEntry(
                         DIVORCE_LABEL,
                         () -> selectOption(Action.MCA_DIVORCE),
-                        hasTwoPapers,
+                        bothHavePapers,
                         divorceReason
                 ));
             }
@@ -457,17 +461,22 @@ public class PlayerInteractionScreen extends Screen {
         if (!this.showDivorce || this.divorceButtonRightX < 0 || this.divorcePapersStack.isEmpty()) {
             return;
         }
-        int box1X = this.divorceButtonRightX + RING_BOX_GAP;
-        int box2X = box1X + RING_BOX_SIZE + RING_BOX_PAIR_GAP;
+        int selfBoxX = this.divorceButtonRightX + RING_BOX_GAP;
+        int targetBoxX = selfBoxX + RING_BOX_SIZE + RING_BOX_PAIR_GAP;
         int boxY = this.divorceButtonY;
-        renderItemStatusBox(guiGraphics, box1X, boxY, this.divorcePapersStack, this.selfDivorcePapersCount >= 1);
-        renderItemStatusBox(guiGraphics, box2X, boxY, this.divorcePapersStack, this.selfDivorcePapersCount >= 2);
+        renderItemStatusBox(guiGraphics, selfBoxX, boxY, this.divorcePapersStack, this.selfHasDivorcePapers);
+        renderItemStatusBox(guiGraphics, targetBoxX, boxY, this.divorcePapersStack, this.targetHasDivorcePapers);
 
-        if (isInsideBox(box1X, boxY, mouseX, mouseY) || isInsideBox(box2X, boxY, mouseX, mouseY)) {
-            Component tooltip = this.selfDivorcePapersCount >= 2
-                    ? Component.translatable("screen.mcaromanticinteraction.divorce_papers.self_ok")
-                    : Component.translatable("screen.mcaromanticinteraction.divorce_papers.self_missing");
-            guiGraphics.renderTooltip(this.font, tooltip, mouseX, mouseY);
+        if (isInsideBox(selfBoxX, boxY, mouseX, mouseY)) {
+            String key = this.selfHasDivorcePapers
+                    ? "screen.mcaromanticinteraction.divorce_papers.self_ok"
+                    : "screen.mcaromanticinteraction.divorce_papers.self_missing";
+            guiGraphics.renderTooltip(this.font, Component.translatable(key), mouseX, mouseY);
+        } else if (isInsideBox(targetBoxX, boxY, mouseX, mouseY)) {
+            String key = this.targetHasDivorcePapers
+                    ? "screen.mcaromanticinteraction.divorce_papers.target_ok"
+                    : "screen.mcaromanticinteraction.divorce_papers.target_missing";
+            guiGraphics.renderTooltip(this.font, Component.translatable(key, this.targetName), mouseX, mouseY);
         }
     }
 

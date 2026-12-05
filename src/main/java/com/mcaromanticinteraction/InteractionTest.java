@@ -574,9 +574,9 @@ public class InteractionTest {
         boolean showCoupleActions = mcaLoaded && (datingTogether || engagedTogether || marriedTogether);
         boolean secondActionEnabled = showCoupleActions && marriedTogether && babyCooldownSeconds == 0;
         boolean sameGender = mcaLoaded && McaCompat.isSameGender(serverPlayer, target.getUUID());
-        int selfDivorcePapersCount = mcaLoaded
-                ? Math.min(2, McaCompat.countUnsignedDivorcePapers(serverPlayer))
-                : 0;
+        boolean selfHasDivorcePapers = mcaLoaded && McaCompat.hasDivorcePapers(serverPlayer);
+        boolean targetHasDivorcePapers = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
+                || McaCompat.hasDivorcePapers(targetPlayer));
         String targetName = mcaLoaded && target instanceof ServerPlayer targetPlayer
                 ? McaCompat.getResolvedName(targetPlayer)
                 : target.getName().getString();
@@ -605,7 +605,8 @@ public class InteractionTest {
                         kissCooldownSeconds,
                         sameGender,
                         marriedTogether,
-                        selfDivorcePapersCount
+                        selfHasDivorcePapers,
+                        targetHasDivorcePapers
                 )
         );
     }
