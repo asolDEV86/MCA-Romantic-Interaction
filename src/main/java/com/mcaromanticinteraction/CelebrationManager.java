@@ -17,9 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Runs timed server-side celebration effects (marriage fireworks and baby hearts).
@@ -75,13 +72,11 @@ public class CelebrationManager {
         ));
     }
 
-    @SubscribeEvent
-    public void onServerTick(ServerTickEvent.Post event) {
+    public static void tick(MinecraftServer server) {
         if (ACTIVE_CELEBRATIONS.isEmpty()) {
             return;
         }
 
-        MinecraftServer server = event.getServer();
         Iterator<ActiveCelebration> iterator = ACTIVE_CELEBRATIONS.iterator();
         while (iterator.hasNext()) {
             ActiveCelebration celebration = iterator.next();
@@ -96,8 +91,7 @@ public class CelebrationManager {
         }
     }
 
-    @SubscribeEvent
-    public void onServerStopping(ServerStoppingEvent event) {
+    public static void clear() {
         ACTIVE_CELEBRATIONS.clear();
     }
 

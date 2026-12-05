@@ -26,6 +26,17 @@ import com.mcaromanticinteraction.network.PlayerInteractionPayload;
 import com.mcaromanticinteraction.network.RequestPlayerMenuPayload;
 import com.mojang.logging.LogUtils;
 
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -34,37 +45,23 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-// The value here should match an entry in the META-INF/neoforge.mods.toml file
-@Mod(InteractionTest.MODID)
-public class InteractionTest {
+public class InteractionTest implements ModInitializer {
     // Define mod id in a common place for everything to reference
     public static final String MODID = "mcaromanticinteraction";
     public static final String DEBUG_PLAYER_TAG = "mcaromanticinteraction:debug_player";
@@ -84,11 +81,23 @@ public class InteractionTest {
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_INITIATOR = new HashMap<>();
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_TARGET = new HashMap<>();
 
-    public InteractionTest(IEventBus modEventBus, ModContainer modContainer) {
-        NeoForge.EVENT_BUS.register(this);
-        NeoForge.EVENT_BUS.register(new CelebrationManager());
-        modEventBus.addListener(this::registerPayloads);
-        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    @Override
+    public void onInitialize() {
+        registerPayloads();
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                registerCommands(dispatcher));
+        ServerTickEvents.END_SERVER_TICK.register(this::onServerTick);
+        ServerLifecycleEvents.SERVER_STOPPING.register(this::onServerStopping);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (FabricLoader.getInstance().isModLoaded("mca")) {
+                McaCompat.sendPartnerTagsTo(handler.getPlayer());
+            }
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                clearSessionsInvolving(server, handler.getPlayer().getUUID()));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register(this::allowLivingDamage);
+        AttackEntityCallback.EVENT.register(this::onAttackEntity);
+        UseEntityCallback.EVENT.register(this::onUseEntity);
     }
 
     public static void setOpenPlayerMenuHandler(Consumer<OpenPlayerMenuPayload> handler) {
@@ -151,84 +160,35 @@ public class InteractionTest {
         closeInteractionMenuHandler.run();
     }
 
-    private void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
-        registrar.playToServer(
-                PlayerInteractionPayload.TYPE,
-                PlayerInteractionPayload.STREAM_CODEC,
-                PlayerInteractionPayload::handleOnServer
-        );
-        registrar.playToServer(
-                PartnerRequestResponsePayload.TYPE,
-                PartnerRequestResponsePayload.STREAM_CODEC,
-                PartnerRequestResponsePayload::handleOnServer
-        );
-        registrar.playToServer(
-                DivorceOfferResponsePayload.TYPE,
-                DivorceOfferResponsePayload.STREAM_CODEC,
-                DivorceOfferResponsePayload::handleOnServer
-        );
-        registrar.playToServer(
-                DivorcePaymentResponsePayload.TYPE,
-                DivorcePaymentResponsePayload.STREAM_CODEC,
-                DivorcePaymentResponsePayload::handleOnServer
-        );
-        registrar.playToServer(
-                DivorceSignatureSubmitPayload.TYPE,
-                DivorceSignatureSubmitPayload.STREAM_CODEC,
-                DivorceSignatureSubmitPayload::handleOnServer
-        );
-        registrar.playToServer(
-                RequestPlayerMenuPayload.TYPE,
-                RequestPlayerMenuPayload.STREAM_CODEC,
-                RequestPlayerMenuPayload::handleOnServer
-        );
-        registrar.playToServer(
-                EndPlayerInteractionPayload.TYPE,
-                EndPlayerInteractionPayload.STREAM_CODEC,
-                EndPlayerInteractionPayload::handleOnServer
-        );
-        registrar.playToClient(
-                CloseInteractionMenuPayload.TYPE,
-                CloseInteractionMenuPayload.STREAM_CODEC,
-                CloseInteractionMenuPayload::handleOnClient
-        );
-        registrar.playToClient(
-                OpenPlayerMenuPayload.TYPE,
-                OpenPlayerMenuPayload.STREAM_CODEC,
-                OpenPlayerMenuPayload::handleOnClient
-        );
-        registrar.playToClient(
-                PartnerRequestPayload.TYPE,
-                PartnerRequestPayload.STREAM_CODEC,
-                PartnerRequestPayload::handleOnClient
-        );
-        registrar.playToClient(
-                DivorceOfferPayload.TYPE,
-                DivorceOfferPayload.STREAM_CODEC,
-                DivorceOfferPayload::handleOnClient
-        );
-        registrar.playToClient(
-                DivorcePaymentPayload.TYPE,
-                DivorcePaymentPayload.STREAM_CODEC,
-                DivorcePaymentPayload::handleOnClient
-        );
-        registrar.playToClient(
-                DivorceSignaturePayload.TYPE,
-                DivorceSignaturePayload.STREAM_CODEC,
-                DivorceSignaturePayload::handleOnClient
-        );
-        registrar.playToClient(
-                PartnerTagsPayload.TYPE,
-                PartnerTagsPayload.STREAM_CODEC,
-                PartnerTagsPayload::handleOnClient
-        );
+    private void registerPayloads() {
+        PayloadTypeRegistry.playC2S().register(PlayerInteractionPayload.TYPE, PlayerInteractionPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(PartnerRequestResponsePayload.TYPE, PartnerRequestResponsePayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(DivorceOfferResponsePayload.TYPE, DivorceOfferResponsePayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(DivorcePaymentResponsePayload.TYPE, DivorcePaymentResponsePayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(DivorceSignatureSubmitPayload.TYPE, DivorceSignatureSubmitPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(RequestPlayerMenuPayload.TYPE, RequestPlayerMenuPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(EndPlayerInteractionPayload.TYPE, EndPlayerInteractionPayload.STREAM_CODEC);
+
+        PayloadTypeRegistry.playS2C().register(CloseInteractionMenuPayload.TYPE, CloseInteractionMenuPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(OpenPlayerMenuPayload.TYPE, OpenPlayerMenuPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(PartnerRequestPayload.TYPE, PartnerRequestPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(DivorceOfferPayload.TYPE, DivorceOfferPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(DivorcePaymentPayload.TYPE, DivorcePaymentPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(DivorceSignaturePayload.TYPE, DivorceSignaturePayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(PartnerTagsPayload.TYPE, PartnerTagsPayload.STREAM_CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(PlayerInteractionPayload.TYPE, PlayerInteractionPayload::handleOnServer);
+        ServerPlayNetworking.registerGlobalReceiver(PartnerRequestResponsePayload.TYPE, PartnerRequestResponsePayload::handleOnServer);
+        ServerPlayNetworking.registerGlobalReceiver(DivorceOfferResponsePayload.TYPE, DivorceOfferResponsePayload::handleOnServer);
+        ServerPlayNetworking.registerGlobalReceiver(DivorcePaymentResponsePayload.TYPE, DivorcePaymentResponsePayload::handleOnServer);
+        ServerPlayNetworking.registerGlobalReceiver(DivorceSignatureSubmitPayload.TYPE, DivorceSignatureSubmitPayload::handleOnServer);
+        ServerPlayNetworking.registerGlobalReceiver(RequestPlayerMenuPayload.TYPE, RequestPlayerMenuPayload::handleOnServer);
+        ServerPlayNetworking.registerGlobalReceiver(EndPlayerInteractionPayload.TYPE, EndPlayerInteractionPayload::handleOnServer);
     }
 
-    @SubscribeEvent
-    public void onServerTick(ServerTickEvent.Post event) {
-        MinecraftServer server = event.getServer();
-        if (ModList.get().isLoaded("mca")) {
+    private void onServerTick(MinecraftServer server) {
+        CelebrationManager.tick(server);
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
             McaCompat.tick(server);
         }
         if (server.getTickCount() % 5 == 0) {
@@ -236,32 +196,19 @@ public class InteractionTest {
         }
     }
 
-    @SubscribeEvent
-    public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (ModList.get().isLoaded("mca") && event.getEntity() instanceof ServerPlayer player) {
-            McaCompat.sendPartnerTagsTo(player);
+    public static Component applyPartnerPrefix(Player player, Component baseName) {
+        if (player == null || baseName == null) {
+            return baseName;
         }
-    }
-
-    @SubscribeEvent
-    public void onNameFormat(PlayerEvent.NameFormat event) {
-        String initial = resolvePartnerInitial(event.getEntity());
-        if (!initial.isEmpty()) {
-            event.setDisplayname(formatNameWithInitial(event.getDisplayname(), initial));
+        String initial = resolvePartnerInitial(player);
+        if (initial.isEmpty()) {
+            return baseName;
         }
-    }
-
-    @SubscribeEvent
-    public void onTabListNameFormat(PlayerEvent.TabListNameFormat event) {
-        String initial = resolvePartnerInitial(event.getEntity());
-        if (!initial.isEmpty()) {
-            Component base = event.getDisplayName() != null ? event.getDisplayName() : event.getEntity().getName();
-            event.setDisplayName(formatNameWithInitial(base, initial));
-        }
+        return formatNameWithInitial(baseName, initial);
     }
 
     private static String resolvePartnerInitial(Player player) {
-        if (!ModList.get().isLoaded("mca")) {
+        if (!FabricLoader.getInstance().isModLoaded("mca")) {
             return "";
         }
         if (player.level().isClientSide()) {
@@ -279,9 +226,8 @@ public class InteractionTest {
                 .append(baseName);
     }
 
-    @SubscribeEvent
-    public void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(
+    private static void registerCommands(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(
                 Commands.literal("interactive")
                         .then(Commands.literal("playerf")
                                 .executes(ctx -> spawnDebugPlayer(ctx.getSource(), true)))
@@ -298,7 +244,7 @@ public class InteractionTest {
 
     private static int clearTargetStatus(CommandSourceStack source, ServerPlayer target) {
         clearSessionsInvolving(target.server, target.getUUID());
-        if (ModList.get().isLoaded("mca")) {
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
             McaCompat.clearPlayerStatus(target);
         } else {
             BabyCooldownData.clearAllForPlayer(target.server, target.getUUID());
@@ -327,10 +273,10 @@ public class InteractionTest {
         mannequin.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
         mannequin.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
         mannequin.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-        mannequin.getPersistentData().putBoolean(DEBUG_PLAYER_TAG, true);
+        mannequin.addTag(DEBUG_PLAYER_TAG);
 
         level.addFreshEntity(mannequin);
-        if (ModList.get().isLoaded("mca")) {
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
             McaCompat.setDebugPlayerGender(level, mannequin.getUUID(), female);
         }
         String msgKey = female
@@ -351,23 +297,15 @@ public class InteractionTest {
             String name = entity.getCustomName().getString();
             return "PlayerF".equals(name) || "PlayerM".equals(name) || "Maniqui".equals(name);
         }
-        var data = entity.getPersistentData();
-        return data.getBoolean(DEBUG_PLAYER_TAG) || data.getBoolean(LEGACY_DEBUG_PLAYER_TAG);
+        return entity.getTags().contains(DEBUG_PLAYER_TAG) || entity.getTags().contains(LEGACY_DEBUG_PLAYER_TAG);
     }
 
-    @SubscribeEvent
-    public void onServerStopping(ServerStoppingEvent event) {
+    private void onServerStopping(MinecraftServer server) {
         ACTIVE_INTERACTION_BY_INITIATOR.clear();
         ACTIVE_INTERACTION_BY_TARGET.clear();
-        if (ModList.get().isLoaded("mca")) {
+        CelebrationManager.clear();
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
             McaCompat.clearState();
-        }
-    }
-
-    @SubscribeEvent
-    public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            clearSessionsInvolving(player.server, player.getUUID());
         }
     }
 
@@ -416,7 +354,7 @@ public class InteractionTest {
             ACTIVE_INTERACTION_BY_INITIATOR.remove(initiator, playerUuid);
             ServerPlayer initiatorPlayer = server.getPlayerList().getPlayer(initiator);
             if (initiatorPlayer != null) {
-                PacketDistributor.sendToPlayer(initiatorPlayer, CloseInteractionMenuPayload.INSTANCE);
+                ServerPlayNetworking.send(initiatorPlayer, CloseInteractionMenuPayload.INSTANCE);
             }
         }
     }
@@ -445,73 +383,69 @@ public class InteractionTest {
                 iterator.remove();
                 ACTIVE_INTERACTION_BY_TARGET.remove(targetUuid, initiatorUuid);
                 if (initiator != null) {
-                    PacketDistributor.sendToPlayer(initiator, CloseInteractionMenuPayload.INSTANCE);
+                    ServerPlayNetworking.send(initiator, CloseInteractionMenuPayload.INSTANCE);
                 }
             }
         }
     }
 
-    @SubscribeEvent
-    public void onDebugMannequinFireworkDamage(LivingIncomingDamageEvent event) {
-        if (isDebugPlayer(event.getEntity())
-                && (event.getSource().getDirectEntity() instanceof FireworkRocketEntity
-                || event.getSource().is(DamageTypes.FIREWORKS))) {
-            event.setCanceled(true);
-            return;
+    private boolean allowLivingDamage(LivingEntity entity, DamageSource source, float amount) {
+        if (isDebugPlayer(entity)
+                && (source.getDirectEntity() instanceof FireworkRocketEntity
+                || source.is(DamageTypes.FIREWORKS))) {
+            return false;
         }
-        if (event.getEntity() instanceof ServerPlayer victim
-                && event.getSource().getEntity() instanceof ServerPlayer attacker
+        if (entity instanceof ServerPlayer victim
+                && source.getEntity() instanceof ServerPlayer attacker
                 && attacker != victim
                 && arePlayersCoupled(victim, attacker)) {
-            event.setCanceled(true);
+            return false;
         }
+        return true;
     }
 
-    @SubscribeEvent
-    public void onCoupleAttack(AttackEntityEvent event) {
-        if (event.getEntity() instanceof ServerPlayer attacker
-                && event.getTarget() instanceof ServerPlayer victim
+    private InteractionResult onAttackEntity(
+            Player player,
+            Level level,
+            InteractionHand hand,
+            Entity target,
+            EntityHitResult hitResult
+    ) {
+        if (player instanceof ServerPlayer attacker
+                && target instanceof ServerPlayer victim
                 && attacker != victim
                 && arePlayersCoupled(attacker, victim)) {
-            event.setCanceled(true);
+            return InteractionResult.FAIL;
         }
+        return InteractionResult.PASS;
     }
 
     private static boolean arePlayersCoupled(ServerPlayer playerA, ServerPlayer playerB) {
-        if (ModList.get().isLoaded("mca")) {
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
             return McaCompat.areCoupled(playerA, playerB.getUUID());
         }
         return BabyCooldownData.areDating(playerA.server, playerA.getUUID(), playerB.getUUID());
     }
 
-    @SubscribeEvent
-    public void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        Player entity = event.getEntity();
-        if (event.getTarget() instanceof Player target
-                && target != entity
-                && !entity.isShiftKeyDown()
-                && entity.getMainHandItem().isEmpty()
-                && entity.getOffhandItem().isEmpty()) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.CONSUME);
+    private InteractionResult onUseEntity(
+            Player player,
+            Level level,
+            InteractionHand hand,
+            Entity target,
+            EntityHitResult hitResult
+    ) {
+        if (((target instanceof Player && target != player) || isDebugPlayer(target))
+                && !player.isShiftKeyDown()
+                && player.getMainHandItem().isEmpty()
+                && player.getOffhandItem().isEmpty()) {
+            return InteractionResult.CONSUME;
         }
-    }
-
-    @SubscribeEvent
-    public void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        Player entity = event.getEntity();
-        if (isDebugPlayer(event.getTarget())
-                && !entity.isShiftKeyDown()
-                && entity.getMainHandItem().isEmpty()
-                && entity.getOffhandItem().isEmpty()) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.CONSUME);
-        }
+        return InteractionResult.PASS;
     }
 
     public static void sendPlayerMenuTo(ServerPlayer serverPlayer, Entity target) {
         startInteractionSession(serverPlayer.getUUID(), target.getUUID());
-        boolean mcaLoaded = ModList.get().isLoaded("mca");
+        boolean mcaLoaded = FabricLoader.getInstance().isModLoaded("mca");
         boolean marriedTogether = mcaLoaded && McaCompat.areMarriedToEntity(serverPlayer, target.getUUID());
         boolean datingTogether = mcaLoaded && BabyCooldownData.areDating(serverPlayer.server, serverPlayer.getUUID(), target.getUUID());
         boolean engagedTogether = mcaLoaded && BabyCooldownData.areEngaged(serverPlayer.server, serverPlayer.getUUID(), target.getUUID());
@@ -580,7 +514,7 @@ public class InteractionTest {
         String targetName = mcaLoaded && target instanceof ServerPlayer targetPlayer
                 ? McaCompat.getResolvedName(targetPlayer)
                 : target.getName().getString();
-        PacketDistributor.sendToPlayer(
+        ServerPlayNetworking.send(
                 serverPlayer,
                 new OpenPlayerMenuPayload(
                         target.getUUID(),

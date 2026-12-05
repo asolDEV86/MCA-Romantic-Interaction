@@ -12,11 +12,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.level.Level;
 
 /**
  * Client-side MCA compatibility helpers, loaded only when MCA is present.
@@ -44,36 +47,36 @@ public final class McaClientCompat {
         return new ItemStack(ItemsMCA.BOUQUET);
     }
 
-    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (!event.getLevel().isClientSide()) {
-            return;
-        }
-        ItemStack stack = event.getItemStack();
-        if (!stack.is(ItemsMCA.DIVORCE_PAPERS)) {
-            return;
+    public static InteractionResultHolder<ItemStack> onUseItem(Player player, Level level, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!level.isClientSide() || !stack.is(ItemsMCA.DIVORCE_PAPERS)) {
+            return InteractionResultHolder.pass(stack);
         }
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
         if (customData == null) {
-            return;
+            return InteractionResultHolder.pass(stack);
         }
         CompoundTag tag = customData.copyTag();
         if (!tag.contains(McaCompat.TAG_DIVORCE_SIGNATURE)) {
-            return;
+            return InteractionResultHolder.pass(stack);
         }
         byte[] signature = tag.getByteArray(McaCompat.TAG_DIVORCE_SIGNATURE);
         String spouse = tag.getString(McaCompat.TAG_DIVORCE_SPOUSE);
         DivorceSignatureScreen.openReadOnly(spouse, signature);
-        event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.SUCCESS);
+        return InteractionResultHolder.success(stack);
     }
 
-    public static void onItemTooltip(ItemTooltipEvent event) {
-        ItemStack stack = event.getItemStack();
+    public static void onItemTooltip(
+            ItemStack stack,
+            Item.TooltipContext tooltipContext,
+            TooltipFlag tooltipFlag,
+            List<Component> lines
+    ) {
         if (stack.is(ItemsMCA.DIVORCE_PAPERS)) {
             CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
             if (customData != null && customData.copyTag().contains(McaCompat.TAG_DIVORCE_SIGNATURE)) {
                 String spouse = customData.copyTag().getString(McaCompat.TAG_DIVORCE_SPOUSE);
-                event.getToolTip().add(
+                lines.add(
                         Component.translatable("tooltip.mcaromanticinteraction.signed_divorce_papers", spouse)
                                 .withStyle(ChatFormatting.GRAY)
                 );
@@ -90,7 +93,7 @@ public final class McaClientCompat {
                 if (tag.contains(McaCompat.TAG_MARRIED_PARTNER_A) && tag.contains(McaCompat.TAG_MARRIED_PARTNER_B)) {
                     String partnerA = tag.getString(McaCompat.TAG_MARRIED_PARTNER_A);
                     String partnerB = tag.getString(McaCompat.TAG_MARRIED_PARTNER_B);
-                    event.getToolTip().add(
+                    lines.add(
                             Component.translatable("tooltip.mcaromanticinteraction.married_ring", partnerA, partnerB)
                                     .withStyle(ChatFormatting.LIGHT_PURPLE)
                     );
@@ -101,13 +104,13 @@ public final class McaClientCompat {
         if (!(stack.getItem() instanceof BabyItem)) {
             return;
         }
-        BabyParentsComponent parents = event.getItemStack().get(DataComponentsMCA.BABY_PARENTS);
+        BabyParentsComponent parents = stack.get(DataComponentsMCA.BABY_PARENTS);
         if (parents == null) {
             return;
         }
 
-        replaceParentLine(event.getToolTip(), "item.mca.baby.mother", parents.motherName());
-        replaceParentLine(event.getToolTip(), "item.mca.baby.father", parents.fatherName());
+        replaceParentLine(lines, "item.mca.baby.mother", parents.motherName());
+        replaceParentLine(lines, "item.mca.baby.father", parents.fatherName());
     }
 
     private static void replaceParentLine(List<Component> tooltip, String translationKey, String parentLabel) {

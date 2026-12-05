@@ -6,7 +6,6 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Sent from server to client to close the interaction menu if the target moved too far away.
@@ -25,7 +24,7 @@ public record CloseInteractionMenuPayload() implements CustomPacketPayload {
         return TYPE;
     }
 
-    public static void handleOnClient(CloseInteractionMenuPayload payload, IPayloadContext context) {
-        context.enqueueWork(InteractionTest::handleCloseInteractionMenuClient);
+    public static void handleOnClient(CloseInteractionMenuPayload payload) {
+        InteractionTest.handleCloseInteractionMenuClient();
     }
 }

@@ -10,7 +10,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from client to server when the player closes or finishes the interaction menu.
@@ -30,9 +30,9 @@ public record EndPlayerInteractionPayload(UUID targetUuid) implements CustomPack
         return TYPE;
     }
 
-    public static void handleOnServer(EndPlayerInteractionPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer sender) {
+    public static void handleOnServer(EndPlayerInteractionPayload payload, ServerPlayNetworking.Context context) {
+        context.server().execute(() -> {
+            ServerPlayer sender = context.player(); {
                 InteractionTest.endInteractionSession(sender.getUUID(), payload.targetUuid());
             }
         });

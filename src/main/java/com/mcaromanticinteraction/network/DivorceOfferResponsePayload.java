@@ -12,8 +12,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from the spouse's client to the server with their diamond demand (0..64) or rejection.
@@ -38,12 +38,10 @@ public record DivorceOfferResponsePayload(UUID requesterUuid, boolean accepted, 
         return TYPE;
     }
 
-    public static void handleOnServer(DivorceOfferResponsePayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer responder)) {
-                return;
-            }
-            if (ModList.get().isLoaded("mca")) {
+    public static void handleOnServer(DivorceOfferResponsePayload payload, ServerPlayNetworking.Context context) {
+        context.server().execute(() -> {
+            ServerPlayer responder = context.player();
+            if (FabricLoader.getInstance().isModLoaded("mca")) {
                 McaCompat.handleDivorceOfferResponse(
                         responder,
                         payload.requesterUuid(),

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "mcaromanticinteraction",
+  "version": "${version}",
+  "name": "MCA Romantic Interaction",
+  "description": "Romantic player interactions with optional MCA Reborn integration.",
+  "authors": [
+    "asolDEV86"
+  ],
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.mcaromanticinteraction.InteractionTest"
+    ],
+    "client": [
+      "com.mcaromanticinteraction.InteractionTestClient"
+    ]
+  },
+  "mixins": [
+    "mcaromanticinteraction.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "mca": "*"
+  }
+}

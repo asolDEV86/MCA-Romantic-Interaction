@@ -13,8 +13,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from the target player's client back to the server with their Yes/No choice.
@@ -42,12 +42,10 @@ public record PartnerRequestResponsePayload(
         return TYPE;
     }
 
-    public static void handleOnServer(PartnerRequestResponsePayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer responder)) {
-                return;
-            }
-            if (ModList.get().isLoaded("mca")) {
+    public static void handleOnServer(PartnerRequestResponsePayload payload, ServerPlayNetworking.Context context) {
+        context.server().execute(() -> {
+            ServerPlayer responder = context.player();
+            if (FabricLoader.getInstance().isModLoaded("mca")) {
                 McaCompat.handleRequestResponse(
                         responder,
                         payload.requesterUuid(),

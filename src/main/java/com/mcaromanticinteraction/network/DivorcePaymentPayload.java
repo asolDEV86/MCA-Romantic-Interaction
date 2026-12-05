@@ -10,7 +10,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Sent from server to the divorce initiator asking whether they agree to pay the demanded diamonds.
@@ -41,7 +40,7 @@ public record DivorcePaymentPayload(
         return TYPE;
     }
 
-    public static void handleOnClient(DivorcePaymentPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handleDivorcePaymentClient(payload));
+    public static void handleOnClient(DivorcePaymentPayload payload) {
+        InteractionTest.handleDivorcePaymentClient(payload);
     }
 }

@@ -13,8 +13,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from client to server when a player picks an option in the player interaction screen.
@@ -38,12 +38,10 @@ public record PlayerInteractionPayload(UUID targetUuid, Action action) implement
         return TYPE;
     }
 
-    public static void handleOnServer(PlayerInteractionPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sender)) {
-                return;
-            }
-            if (!ModList.get().isLoaded("mca")) {
+    public static void handleOnServer(PlayerInteractionPayload payload, ServerPlayNetworking.Context context) {
+        context.server().execute(() -> {
+            ServerPlayer sender = context.player();
+            if (!FabricLoader.getInstance().isModLoaded("mca")) {
                 return;
             }
             InteractionTest.endInteractionSession(sender.getUUID(), payload.targetUuid());

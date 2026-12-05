@@ -12,17 +12,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
  * Tracks a 1.5-second crouch + right-click hold on another player/mannequin and draws a closing pixelated circle.
  */
-@EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
 public final class HoldInteractHandler {
     public static final ResourceLocation LAYER_ID =
             ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "hold_interact_ring");
@@ -37,9 +31,7 @@ public final class HoldInteractHandler {
 
     private HoldInteractHandler() {}
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        Minecraft mc = Minecraft.getInstance();
+    public static void onClientTick(Minecraft mc) {
         if (mc.screen != null || mc.level == null || mc.player == null) {
             reset();
             return;
@@ -71,13 +63,8 @@ public final class HoldInteractHandler {
         }
         if (heldTicks >= REQUIRED_TICKS && !triggeredForCurrentHold) {
             triggeredForCurrentHold = true;
-            PacketDistributor.sendToServer(new RequestPlayerMenuPayload(heldTargetUuid));
+            ClientPlayNetworking.send(new RequestPlayerMenuPayload(heldTargetUuid));
         }
-    }
-
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        reset();
     }
 
     public static void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
@@ -146,7 +133,7 @@ public final class HoldInteractHandler {
         return target instanceof Player || InteractionTest.isDebugPlayer(target);
     }
 
-    private static void reset() {
+    public static void reset() {
         heldTargetUuid = null;
         heldTicks = 0;
         triggeredForCurrentHold = false;

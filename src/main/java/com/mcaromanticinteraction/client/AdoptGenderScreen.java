@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
  * Chest-styled 2-slot selection screen for choosing the adopted baby's gender.
@@ -160,7 +160,7 @@ public class AdoptGenderScreen extends Screen {
         if (!this.interactionEnded) {
             this.interactionEnded = true;
             if (Minecraft.getInstance().getConnection() != null) {
-                PacketDistributor.sendToServer(new EndPlayerInteractionPayload(this.targetUuid));
+                ClientPlayNetworking.send(new EndPlayerInteractionPayload(this.targetUuid));
             }
         }
     }
@@ -175,7 +175,7 @@ public class AdoptGenderScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(
                 SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F)
         );
-        PacketDistributor.sendToServer(new PlayerInteractionPayload(this.targetUuid, action));
+        ClientPlayNetworking.send(new PlayerInteractionPayload(this.targetUuid, action));
         this.onClose();
     }
 

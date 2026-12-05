@@ -10,30 +10,27 @@ import com.mcaromanticinteraction.client.PartnerTagClientCache;
 import com.mcaromanticinteraction.client.PlayerInteractionScreen;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
-import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
+import com.mcaromanticinteraction.network.CloseInteractionMenuPayload;
+import com.mcaromanticinteraction.network.DivorceOfferPayload;
+import com.mcaromanticinteraction.network.DivorcePaymentPayload;
+import com.mcaromanticinteraction.network.DivorceSignaturePayload;
+import com.mcaromanticinteraction.network.OpenPlayerMenuPayload;
+import com.mcaromanticinteraction.network.PartnerRequestPayload;
+import com.mcaromanticinteraction.network.PartnerTagsPayload;
 
-// This class will not load on dedicated servers. Accessing client side code from here is safe.
-@Mod(value = InteractionTest.MODID, dist = Dist.CLIENT)
-// You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
-@EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
-public class InteractionTestClient {
-    public InteractionTestClient(ModContainer container, IEventBus modEventBus) {
-        // Allows NeoForge to create a config screen for this mod's configs.
-        // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
-        // Do not forget to add translations for your config options to the en_us.json file.
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+
+public class InteractionTestClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
         InteractionTest.setOpenPlayerMenuHandler(PlayerInteractionScreen::open);
         InteractionTest.setPartnerRequestHandler(PartnerRequestScreen::open);
         InteractionTest.setDivorceOfferHandler(DivorceDemandScreen::open);
@@ -47,20 +44,48 @@ public class InteractionTestClient {
             }
         });
         InteractionTest.setClientPartnerInitialLookup(PartnerTagClientCache::getInitial);
-        modEventBus.addListener(this::registerGuiLayers);
-        if (ModList.get().isLoaded("mca")) {
-            NeoForge.EVENT_BUS.addListener(McaClientCompat::onItemTooltip);
-            NeoForge.EVENT_BUS.addListener(McaClientCompat::onRightClickItem);
+
+        ClientPlayNetworking.registerGlobalReceiver(
+                CloseInteractionMenuPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> CloseInteractionMenuPayload.handleOnClient(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
+                OpenPlayerMenuPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> OpenPlayerMenuPayload.handleOnClient(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
+                PartnerRequestPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> PartnerRequestPayload.handleOnClient(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
+                DivorceOfferPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> DivorceOfferPayload.handleOnClient(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
+                DivorcePaymentPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> DivorcePaymentPayload.handleOnClient(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
+                DivorceSignaturePayload.TYPE,
+                (payload, context) -> context.client().execute(() -> DivorceSignaturePayload.handleOnClient(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
+                PartnerTagsPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> PartnerTagsPayload.handleOnClient(payload))
+        );
+
+        ClientTickEvents.END_CLIENT_TICK.register(HoldInteractHandler::onClientTick);
+        HudRenderCallback.EVENT.register(HoldInteractHandler::render);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            HoldInteractHandler.reset();
+            PartnerTagClientCache.clear();
+        });
+
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
+            ItemTooltipCallback.EVENT.register(McaClientCompat::onItemTooltip);
+            UseItemCallback.EVENT.register(McaClientCompat::onUseItem);
         }
-    }
 
-    private void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(HoldInteractHandler.LAYER_ID, HoldInteractHandler::render);
-    }
-
-    @SubscribeEvent
-    static void onClientSetup(FMLClientSetupEvent event) {
-        // Some client setup code
         InteractionTest.LOGGER.info("HELLO FROM CLIENT SETUP");
         InteractionTest.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
     }

@@ -23,8 +23,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
  * Native-styled options screen opened after holding crouch + right-click on another player.
@@ -160,7 +160,7 @@ public class PlayerInteractionScreen extends Screen {
         this.showDivorce = showDivorce;
         this.selfHasDivorcePapers = selfHasDivorcePapers;
         this.targetHasDivorcePapers = targetHasDivorcePapers;
-        boolean mcaLoaded = ModList.get().isLoaded("mca");
+        boolean mcaLoaded = FabricLoader.getInstance().isModLoaded("mca");
         this.bouquetStack = mcaLoaded
                 ? McaClientCompat.createBouquetStack()
                 : ItemStack.EMPTY;
@@ -218,7 +218,7 @@ public class PlayerInteractionScreen extends Screen {
         this.divorceButtonY = -1;
 
         List<OptionEntry> options = new ArrayList<>();
-        if (ModList.get().isLoaded("mca")) {
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
             if (this.showDeclare) {
                 Component declareReason = !this.declareEnabled && !this.declareDisabledKey.isEmpty()
                         ? Component.translatable(this.declareDisabledKey)
@@ -336,7 +336,7 @@ public class PlayerInteractionScreen extends Screen {
 
     private void selectOption(Action action) {
         this.interactionEnded = true;
-        PacketDistributor.sendToServer(new PlayerInteractionPayload(this.targetUuid, action));
+        ClientPlayNetworking.send(new PlayerInteractionPayload(this.targetUuid, action));
         this.onClose();
     }
 
@@ -354,7 +354,7 @@ public class PlayerInteractionScreen extends Screen {
         if (!this.transitioningToAdoptScreen && !this.interactionEnded) {
             this.interactionEnded = true;
             if (Minecraft.getInstance().getConnection() != null) {
-                PacketDistributor.sendToServer(new EndPlayerInteractionPayload(this.targetUuid));
+                ClientPlayNetworking.send(new EndPlayerInteractionPayload(this.targetUuid));
             }
         }
     }

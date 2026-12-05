@@ -10,7 +10,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Sent from server to client to open the interaction menu with up-to-date server state.
@@ -104,7 +103,7 @@ public record OpenPlayerMenuPayload(
         return TYPE;
     }
 
-    public static void handleOnClient(OpenPlayerMenuPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handleOpenPlayerMenuClient(payload));
+    public static void handleOnClient(OpenPlayerMenuPayload payload) {
+        InteractionTest.handleOpenPlayerMenuClient(payload);
     }
 }

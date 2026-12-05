@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from client to server after holding crouch + right-click for 2 seconds on a valid target.
@@ -34,8 +34,8 @@ public record RequestPlayerMenuPayload(UUID targetUuid) implements CustomPacketP
         return TYPE;
     }
 
-    public static void handleOnServer(RequestPlayerMenuPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
+    public static void handleOnServer(RequestPlayerMenuPayload payload, ServerPlayNetworking.Context context) {
+        context.server().execute(() -> {
             if (!(context.player() instanceof ServerPlayer sender)
                     || sender.isShiftKeyDown()
                     || !sender.getMainHandItem().isEmpty()

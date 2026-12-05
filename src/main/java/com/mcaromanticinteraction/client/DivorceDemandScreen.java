@@ -13,7 +13,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
  * Screen shown to the spouse to pick 0..64 diamonds to accept a divorce, or reject it.
@@ -104,7 +104,7 @@ public class DivorceDemandScreen extends Screen {
         }
         this.responded = true;
         int finalAmount = accepted ? Mth.clamp(this.diamondAmount, 0, MAX_DIAMONDS) : 0;
-        PacketDistributor.sendToServer(new DivorceOfferResponsePayload(this.requesterUuid, accepted, finalAmount));
+        ClientPlayNetworking.send(new DivorceOfferResponsePayload(this.requesterUuid, accepted, finalAmount));
         super.onClose();
     }
 

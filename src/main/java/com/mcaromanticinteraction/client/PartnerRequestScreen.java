@@ -11,7 +11,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
  * Shared Yes/No confirmation prompt with a 10-second countdown for marriage and baby requests.
@@ -65,7 +65,7 @@ public class PartnerRequestScreen extends Screen {
             return;
         }
         this.responded = true;
-        PacketDistributor.sendToServer(
+        ClientPlayNetworking.send(
                 new PartnerRequestResponsePayload(this.requesterUuid, this.requestType, accepted)
         );
         super.onClose();

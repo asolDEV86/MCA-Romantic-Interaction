@@ -10,7 +10,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Sent from server to the target player to show a Yes/No confirmation prompt with a countdown.
@@ -41,8 +40,8 @@ public record PartnerRequestPayload(
         return TYPE;
     }
 
-    public static void handleOnClient(PartnerRequestPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handlePartnerRequestClient(payload));
+    public static void handleOnClient(PartnerRequestPayload payload) {
+        InteractionTest.handlePartnerRequestClient(payload);
     }
 
     public enum RequestType {

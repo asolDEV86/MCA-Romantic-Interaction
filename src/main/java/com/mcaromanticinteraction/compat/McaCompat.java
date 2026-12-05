@@ -51,9 +51,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 
 /**
  * Isolated bridge to MCA Reborn so the mod can still run when MCA is not installed.
@@ -165,7 +165,7 @@ public final class McaCompat {
             PlayerInteractionPayload.Action action
     ) {
         String name = mannequin.getName().getString();
-        FakePlayer fakeSpouse = FakePlayerFactory.get(
+        FakePlayer fakeSpouse = FakePlayer.get(
                 sender.serverLevel(),
                 new GameProfile(mannequin.getUUID(), name)
         );
@@ -244,7 +244,7 @@ public final class McaCompat {
                         sender.getUUID(),
                         new PendingDivorcePayment(sender.getUUID(), mannequin.getUUID(), debugDemand, expiresAt)
                 );
-                PacketDistributor.sendToPlayer(
+                ServerPlayNetworking.send(
                         sender,
                         new DivorcePaymentPayload(mannequin.getUUID(), name, debugDemand, DIVORCE_PAYMENT_TIMEOUT_SECONDS)
                 );
@@ -499,7 +499,7 @@ public final class McaCompat {
         }
 
         PENDING_DIVORCE_OFFERS.put(target.getUUID(), new PendingDivorceOffer(sender.getUUID(), target.getUUID()));
-        PacketDistributor.sendToPlayer(target, new DivorceOfferPayload(sender.getUUID(), getResolvedName(sender)));
+        ServerPlayNetworking.send(target, new DivorceOfferPayload(sender.getUUID(), getResolvedName(sender)));
 
         sender.sendSystemMessage(
                 Component.translatable("message.mcaromanticinteraction.mca.divorce_offer_sent", target.getDisplayName())
@@ -551,7 +551,7 @@ public final class McaCompat {
                 requester.getUUID(),
                 new PendingDivorcePayment(requester.getUUID(), responder.getUUID(), clampedDiamonds, expiresAt)
         );
-        PacketDistributor.sendToPlayer(
+        ServerPlayNetworking.send(
                 requester,
                 new DivorcePaymentPayload(
                         responder.getUUID(),
@@ -582,7 +582,7 @@ public final class McaCompat {
         if (spouse == null) {
             Entity debugEntity = payer.serverLevel().getEntity(spouseUuid);
             if (InteractionTest.isDebugPlayer(debugEntity)) {
-                spouse = FakePlayerFactory.get(
+                spouse = FakePlayer.get(
                         payer.serverLevel(),
                         new GameProfile(debugEntity.getUUID(), debugEntity.getName().getString())
                 );
@@ -680,10 +680,10 @@ public final class McaCompat {
         }
 
         PENDING_SIGNED_PAPERS.add(initiator.getUUID());
-        PacketDistributor.sendToPlayer(initiator, new DivorceSignaturePayload(getResolvedName(spouse)));
+        ServerPlayNetworking.send(initiator, new DivorceSignaturePayload(getResolvedName(spouse)));
         if (!(spouse instanceof FakePlayer)) {
             PENDING_SIGNED_PAPERS.add(spouse.getUUID());
-            PacketDistributor.sendToPlayer(spouse, new DivorceSignaturePayload(getResolvedName(initiator)));
+            ServerPlayNetworking.send(spouse, new DivorceSignaturePayload(getResolvedName(initiator)));
         }
     }
 
@@ -745,7 +745,7 @@ public final class McaCompat {
                 target.getUUID(),
                 new PendingRequest(sender.getUUID(), target.getUUID(), type, currentTick + REQUEST_TIMEOUT_TICKS)
         );
-        PacketDistributor.sendToPlayer(
+        ServerPlayNetworking.send(
                 target,
                 new PartnerRequestPayload(sender.getUUID(), getResolvedName(sender), type, REQUEST_TIMEOUT_SECONDS)
         );
@@ -1214,9 +1214,10 @@ public final class McaCompat {
 
     public static void sendPartnerTagsTo(ServerPlayer player) {
         syncPartnerTagsIfNeeded(player.server, false);
-        PacketDistributor.sendToPlayer(player, new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS)));
-        player.refreshDisplayName();
-        player.refreshTabListName();
+        ServerPlayNetworking.send(player, new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS)));
+        player.server.getPlayerList().broadcastAll(
+                new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, player)
+        );
     }
 
     public static void syncPartnerTagsIfNeeded(MinecraftServer server, boolean forceSendToAll) {
@@ -1234,10 +1235,12 @@ public final class McaCompat {
 
         LAST_SYNCED_INITIALS.clear();
         LAST_SYNCED_INITIALS.putAll(current);
-        PacketDistributor.sendToAllPlayers(new PartnerTagsPayload(current));
+        PartnerTagsPayload payload = new PartnerTagsPayload(current);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            player.refreshDisplayName();
-            player.refreshTabListName();
+            ServerPlayNetworking.send(player, payload);
+            server.getPlayerList().broadcastAll(
+                    new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, player)
+            );
         }
     }
 

@@ -9,8 +9,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from client to server when the player finishes drawing their divorce signature.
@@ -34,12 +34,10 @@ public record DivorceSignatureSubmitPayload(String spouseName, byte[] compressed
         return TYPE;
     }
 
-    public static void handleOnServer(DivorceSignatureSubmitPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sender)) {
-                return;
-            }
-            if (!ModList.get().isLoaded("mca") || payload.compressedSignature().length == 0) {
+    public static void handleOnServer(DivorceSignatureSubmitPayload payload, ServerPlayNetworking.Context context) {
+        context.server().execute(() -> {
+            ServerPlayer sender = context.player();
+            if (!FabricLoader.getInstance().isModLoaded("mca") || payload.compressedSignature().length == 0) {
                 return;
             }
             McaCompat.applyDivorceSignature(sender, payload.spouseName(), payload.compressedSignature());

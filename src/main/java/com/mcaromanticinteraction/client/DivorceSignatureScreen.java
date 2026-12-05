@@ -23,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.sounds.SoundEvents;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
  * Divorce paper signature screen shown after paying for a divorce (writable)
@@ -335,7 +335,7 @@ public class DivorceSignatureScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(
                 SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F)
         );
-        PacketDistributor.sendToServer(
+        ClientPlayNetworking.send(
                 new DivorceSignatureSubmitPayload(this.spouseName, compressPixels(this.pixels))
         );
         this.onClose();

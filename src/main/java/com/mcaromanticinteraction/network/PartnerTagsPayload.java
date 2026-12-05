@@ -12,7 +12,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Syncs married players' partner initials to clients for nametag display.
@@ -31,7 +30,7 @@ public record PartnerTagsPayload(Map<UUID, String> initials) implements CustomPa
         return TYPE;
     }
 
-    public static void handleOnClient(PartnerTagsPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handlePartnerTagsClient(payload));
+    public static void handleOnClient(PartnerTagsPayload payload) {
+        InteractionTest.handlePartnerTagsClient(payload);
     }
 }

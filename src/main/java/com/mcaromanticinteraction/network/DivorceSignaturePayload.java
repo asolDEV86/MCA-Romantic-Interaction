@@ -7,7 +7,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Sent from server to both players after divorce payment so each can draw their signature on the divorce paper.
@@ -27,7 +26,7 @@ public record DivorceSignaturePayload(String spouseName) implements CustomPacket
         return TYPE;
     }
 
-    public static void handleOnClient(DivorceSignaturePayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handleDivorceSignatureClient(payload));
+    public static void handleOnClient(DivorceSignaturePayload payload) {
+        InteractionTest.handleDivorceSignatureClient(payload);
     }
 }
