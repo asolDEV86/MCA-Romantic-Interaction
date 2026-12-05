@@ -23,8 +23,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.mcaromanticinteraction.network.ModMessages;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraftforge.fml.ModList;
 
 /**
  * Native-styled options screen opened after holding crouch + right-click on another player.
@@ -44,9 +45,7 @@ public class PlayerInteractionScreen extends Screen {
     private static final int RING_BOX_PAIR_GAP = 4;
 
     private static final ResourceLocation TITLE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "textures/gui/title.png");
-    private static final ResourceLocation BUTTON_SPRITE =
-            ResourceLocation.withDefaultNamespace("widget/button");
+            new ResourceLocation(InteractionTest.MODID, "textures/gui/title.png");
 
     private record OptionEntry(Component label, Runnable onPress, boolean enabled, Component disabledReason) {}
 
@@ -336,7 +335,7 @@ public class PlayerInteractionScreen extends Screen {
 
     private void selectOption(Action action) {
         this.interactionEnded = true;
-        PacketDistributor.sendToServer(new PlayerInteractionPayload(this.targetUuid, action));
+        ModMessages.sendToServer(new PlayerInteractionPayload(this.targetUuid, action));
         this.onClose();
     }
 
@@ -354,7 +353,7 @@ public class PlayerInteractionScreen extends Screen {
         if (!this.transitioningToAdoptScreen && !this.interactionEnded) {
             this.interactionEnded = true;
             if (Minecraft.getInstance().getConnection() != null) {
-                PacketDistributor.sendToServer(new EndPlayerInteractionPayload(this.targetUuid));
+                ModMessages.sendToServer(new EndPlayerInteractionPayload(this.targetUuid));
             }
         }
     }
@@ -378,12 +377,8 @@ public class PlayerInteractionScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTransparentBackground(guiGraphics);
-    }
-
-    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         renderTitleImage(guiGraphics);
         renderDisabledReasons(guiGraphics);
@@ -481,7 +476,7 @@ public class PlayerInteractionScreen extends Screen {
     }
 
     private static void renderItemStatusBox(GuiGraphics guiGraphics, int x, int y, ItemStack stack, boolean hasItem) {
-        guiGraphics.blitSprite(BUTTON_SPRITE, x, y, RING_BOX_SIZE, RING_BOX_SIZE);
+        guiGraphics.blitNineSliced(AbstractWidget.WIDGETS_LOCATION, x, y, RING_BOX_SIZE, RING_BOX_SIZE, 4, 200, 20, 0, 66);
         guiGraphics.renderItem(stack, x + 2, y + 2);
 
         guiGraphics.pose().pushPose();

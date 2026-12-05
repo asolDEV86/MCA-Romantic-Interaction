@@ -12,18 +12,12 @@ import org.slf4j.Logger;
 import com.mcaromanticinteraction.compat.McaCompat;
 import com.mcaromanticinteraction.network.CloseInteractionMenuPayload;
 import com.mcaromanticinteraction.network.DivorceOfferPayload;
-import com.mcaromanticinteraction.network.DivorceOfferResponsePayload;
 import com.mcaromanticinteraction.network.DivorcePaymentPayload;
-import com.mcaromanticinteraction.network.DivorcePaymentResponsePayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
-import com.mcaromanticinteraction.network.DivorceSignatureSubmitPayload;
-import com.mcaromanticinteraction.network.EndPlayerInteractionPayload;
+import com.mcaromanticinteraction.network.ModMessages;
 import com.mcaromanticinteraction.network.OpenPlayerMenuPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
-import com.mcaromanticinteraction.network.PartnerRequestResponsePayload;
 import com.mcaromanticinteraction.network.PartnerTagsPayload;
-import com.mcaromanticinteraction.network.PlayerInteractionPayload;
-import com.mcaromanticinteraction.network.RequestPlayerMenuPayload;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.ChatFormatting;
@@ -44,23 +38,21 @@ import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(InteractionTest.MODID)
@@ -84,11 +76,12 @@ public class InteractionTest {
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_INITIATOR = new HashMap<>();
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_TARGET = new HashMap<>();
 
-    public InteractionTest(IEventBus modEventBus, ModContainer modContainer) {
-        NeoForge.EVENT_BUS.register(this);
-        NeoForge.EVENT_BUS.register(new CelebrationManager());
-        modEventBus.addListener(this::registerPayloads);
-        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    public InteractionTest() {
+        ModMessages.register();
+        MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(new CelebrationManager());
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> InteractionTestClient::init);
     }
 
     public static void setOpenPlayerMenuHandler(Consumer<OpenPlayerMenuPayload> handler) {
@@ -151,82 +144,11 @@ public class InteractionTest {
         closeInteractionMenuHandler.run();
     }
 
-    private void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
-        registrar.playToServer(
-                PlayerInteractionPayload.TYPE,
-                PlayerInteractionPayload.STREAM_CODEC,
-                PlayerInteractionPayload::handleOnServer
-        );
-        registrar.playToServer(
-                PartnerRequestResponsePayload.TYPE,
-                PartnerRequestResponsePayload.STREAM_CODEC,
-                PartnerRequestResponsePayload::handleOnServer
-        );
-        registrar.playToServer(
-                DivorceOfferResponsePayload.TYPE,
-                DivorceOfferResponsePayload.STREAM_CODEC,
-                DivorceOfferResponsePayload::handleOnServer
-        );
-        registrar.playToServer(
-                DivorcePaymentResponsePayload.TYPE,
-                DivorcePaymentResponsePayload.STREAM_CODEC,
-                DivorcePaymentResponsePayload::handleOnServer
-        );
-        registrar.playToServer(
-                DivorceSignatureSubmitPayload.TYPE,
-                DivorceSignatureSubmitPayload.STREAM_CODEC,
-                DivorceSignatureSubmitPayload::handleOnServer
-        );
-        registrar.playToServer(
-                RequestPlayerMenuPayload.TYPE,
-                RequestPlayerMenuPayload.STREAM_CODEC,
-                RequestPlayerMenuPayload::handleOnServer
-        );
-        registrar.playToServer(
-                EndPlayerInteractionPayload.TYPE,
-                EndPlayerInteractionPayload.STREAM_CODEC,
-                EndPlayerInteractionPayload::handleOnServer
-        );
-        registrar.playToClient(
-                CloseInteractionMenuPayload.TYPE,
-                CloseInteractionMenuPayload.STREAM_CODEC,
-                CloseInteractionMenuPayload::handleOnClient
-        );
-        registrar.playToClient(
-                OpenPlayerMenuPayload.TYPE,
-                OpenPlayerMenuPayload.STREAM_CODEC,
-                OpenPlayerMenuPayload::handleOnClient
-        );
-        registrar.playToClient(
-                PartnerRequestPayload.TYPE,
-                PartnerRequestPayload.STREAM_CODEC,
-                PartnerRequestPayload::handleOnClient
-        );
-        registrar.playToClient(
-                DivorceOfferPayload.TYPE,
-                DivorceOfferPayload.STREAM_CODEC,
-                DivorceOfferPayload::handleOnClient
-        );
-        registrar.playToClient(
-                DivorcePaymentPayload.TYPE,
-                DivorcePaymentPayload.STREAM_CODEC,
-                DivorcePaymentPayload::handleOnClient
-        );
-        registrar.playToClient(
-                DivorceSignaturePayload.TYPE,
-                DivorceSignaturePayload.STREAM_CODEC,
-                DivorceSignaturePayload::handleOnClient
-        );
-        registrar.playToClient(
-                PartnerTagsPayload.TYPE,
-                PartnerTagsPayload.STREAM_CODEC,
-                PartnerTagsPayload::handleOnClient
-        );
-    }
-
     @SubscribeEvent
-    public void onServerTick(ServerTickEvent.Post event) {
+    public void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         MinecraftServer server = event.getServer();
         if (ModList.get().isLoaded("mca")) {
             McaCompat.tick(server);
@@ -416,7 +338,7 @@ public class InteractionTest {
             ACTIVE_INTERACTION_BY_INITIATOR.remove(initiator, playerUuid);
             ServerPlayer initiatorPlayer = server.getPlayerList().getPlayer(initiator);
             if (initiatorPlayer != null) {
-                PacketDistributor.sendToPlayer(initiatorPlayer, CloseInteractionMenuPayload.INSTANCE);
+                ModMessages.sendToPlayer(initiatorPlayer, CloseInteractionMenuPayload.INSTANCE);
             }
         }
     }
@@ -445,14 +367,14 @@ public class InteractionTest {
                 iterator.remove();
                 ACTIVE_INTERACTION_BY_TARGET.remove(targetUuid, initiatorUuid);
                 if (initiator != null) {
-                    PacketDistributor.sendToPlayer(initiator, CloseInteractionMenuPayload.INSTANCE);
+                    ModMessages.sendToPlayer(initiator, CloseInteractionMenuPayload.INSTANCE);
                 }
             }
         }
     }
 
     @SubscribeEvent
-    public void onDebugMannequinFireworkDamage(LivingIncomingDamageEvent event) {
+    public void onDebugMannequinFireworkDamage(LivingAttackEvent event) {
         if (isDebugPlayer(event.getEntity())
                 && (event.getSource().getDirectEntity() instanceof FireworkRocketEntity
                 || event.getSource().is(DamageTypes.FIREWORKS))) {
@@ -580,7 +502,7 @@ public class InteractionTest {
         String targetName = mcaLoaded && target instanceof ServerPlayer targetPlayer
                 ? McaCompat.getResolvedName(targetPlayer)
                 : target.getName().getString();
-        PacketDistributor.sendToPlayer(
+        ModMessages.sendToPlayer(
                 serverPlayer,
                 new OpenPlayerMenuPayload(
                         target.getUUID(),

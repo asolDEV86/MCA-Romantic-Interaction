@@ -3,29 +3,28 @@ package com.mcaromanticinteraction.client;
 import java.util.UUID;
 
 import com.mcaromanticinteraction.InteractionTest;
+import com.mcaromanticinteraction.network.ModMessages;
 import com.mcaromanticinteraction.network.RequestPlayerMenuPayload;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * Tracks a 1.5-second crouch + right-click hold on another player/mannequin and draws a closing pixelated circle.
  */
-@EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
 public final class HoldInteractHandler {
-    public static final ResourceLocation LAYER_ID =
-            ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "hold_interact_ring");
+    public static final String LAYER_ID = "hold_interact_ring";
 
     private static final int REQUIRED_TICKS = 10; // 0.5 seconds at 20 TPS
     private static final int MAX_RADIUS = 18;
@@ -38,7 +37,10 @@ public final class HoldInteractHandler {
     private HoldInteractHandler() {}
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen != null || mc.level == null || mc.player == null) {
             reset();
@@ -71,7 +73,7 @@ public final class HoldInteractHandler {
         }
         if (heldTicks >= REQUIRED_TICKS && !triggeredForCurrentHold) {
             triggeredForCurrentHold = true;
-            PacketDistributor.sendToServer(new RequestPlayerMenuPayload(heldTargetUuid));
+            ModMessages.sendToServer(new RequestPlayerMenuPayload(heldTargetUuid));
         }
     }
 
@@ -80,7 +82,7 @@ public final class HoldInteractHandler {
         reset();
     }
 
-    public static void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+    public static void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTickArg, int screenWidth, int screenHeight) {
         if (heldTargetUuid == null || heldTicks <= 0 || triggeredForCurrentHold) {
             return;
         }
@@ -89,7 +91,7 @@ public final class HoldInteractHandler {
             return;
         }
 
-        float partialTick = mc.isPaused() ? 0.0f : deltaTracker.getGameTimeDeltaPartialTick(true);
+        float partialTick = mc.isPaused() ? 0.0f : partialTickArg;
         float progress = Mth.clamp((heldTicks + partialTick) / (float) REQUIRED_TICKS, 0.0f, 1.0f);
         int radius = Math.round(Mth.lerp(progress, MAX_RADIUS, MIN_RADIUS));
 

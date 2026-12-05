@@ -16,14 +16,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.mcaromanticinteraction.network.ModMessages;
 
 /**
  * Chest-styled 2-slot selection screen for choosing the adopted baby's gender.
  */
 public class AdoptGenderScreen extends Screen {
     private static final ResourceLocation CHEST_TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
+            new ResourceLocation("textures/gui/container/generic_54.png");
 
     private static final int IMAGE_WIDTH = 176;
     private static final int IMAGE_HEIGHT = 72;
@@ -60,12 +60,8 @@ public class AdoptGenderScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTransparentBackground(guiGraphics);
-    }
-
-    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         // Chest top bar and bottom border
@@ -160,7 +156,7 @@ public class AdoptGenderScreen extends Screen {
         if (!this.interactionEnded) {
             this.interactionEnded = true;
             if (Minecraft.getInstance().getConnection() != null) {
-                PacketDistributor.sendToServer(new EndPlayerInteractionPayload(this.targetUuid));
+                ModMessages.sendToServer(new EndPlayerInteractionPayload(this.targetUuid));
             }
         }
     }
@@ -175,7 +171,7 @@ public class AdoptGenderScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(
                 SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F)
         );
-        PacketDistributor.sendToServer(new PlayerInteractionPayload(this.targetUuid, action));
+        ModMessages.sendToServer(new PlayerInteractionPayload(this.targetUuid, action));
         this.onClose();
     }
 

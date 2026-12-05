@@ -1,48 +1,35 @@
 package com.mcaromanticinteraction.network;
 
-import com.mcaromanticinteraction.InteractionTest;
+import java.util.function.Supplier;
+
 import com.mcaromanticinteraction.compat.McaCompat;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.network.NetworkEvent;
 
 /**
  * Sent from client to server when the player finishes drawing their divorce signature.
  */
-public record DivorceSignatureSubmitPayload(String spouseName, byte[] compressedSignature) implements CustomPacketPayload {
-    public static final Type<DivorceSignatureSubmitPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "divorce_signature_submit"));
-
+public record DivorceSignatureSubmitPayload(String spouseName, byte[] compressedSignature) {
     private static final int MAX_COMPRESSED_BYTES = 16384;
 
-    public static final StreamCodec<ByteBuf, DivorceSignatureSubmitPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8,
-            DivorceSignatureSubmitPayload::spouseName,
-            ByteBufCodecs.byteArray(MAX_COMPRESSED_BYTES),
-            DivorceSignatureSubmitPayload::compressedSignature,
-            DivorceSignatureSubmitPayload::new
-    );
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static void encode(DivorceSignatureSubmitPayload msg, FriendlyByteBuf buf) {
+        buf.writeUtf(msg.spouseName());
+        buf.writeByteArray(msg.compressedSignature());
     }
 
-    public static void handleOnServer(DivorceSignatureSubmitPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sender)) {
-                return;
-            }
-            if (!ModList.get().isLoaded("mca") || payload.compressedSignature().length == 0) {
-                return;
-            }
+    public static DivorceSignatureSubmitPayload decode(FriendlyByteBuf buf) {
+        return new DivorceSignatureSubmitPayload(buf.readUtf(), buf.readByteArray(MAX_COMPRESSED_BYTES));
+    }
+
+    public static void handle(DivorceSignatureSubmitPayload payload, Supplier<NetworkEvent.Context> ctx) {
+        NetworkEvent.Context context = ctx.get();
+        ServerPlayer sender = context.getSender();
+        if (sender != null && ModList.get().isLoaded("mca") && payload.compressedSignature().length > 0) {
             McaCompat.applyDivorceSignature(sender, payload.spouseName(), payload.compressedSignature());
-        });
+        }
+        context.setPacketHandled(true);
     }
 }

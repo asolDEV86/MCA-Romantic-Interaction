@@ -5,9 +5,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 
-import it.unimi.dsi.fastutil.ints.IntList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,11 +15,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.FireworkExplosion;
-import net.minecraft.world.item.component.Fireworks;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
  * Runs timed server-side celebration effects (marriage fireworks and baby hearts).
@@ -76,8 +74,8 @@ public class CelebrationManager {
     }
 
     @SubscribeEvent
-    public void onServerTick(ServerTickEvent.Post event) {
-        if (ACTIVE_CELEBRATIONS.isEmpty()) {
+    public void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || ACTIVE_CELEBRATIONS.isEmpty()) {
             return;
         }
 
@@ -141,15 +139,18 @@ public class CelebrationManager {
     }
 
     private static void spawnCelebrationFirework(ServerLevel level, Entity target) {
-        FireworkExplosion explosion = new FireworkExplosion(
-                FireworkExplosion.Shape.BURST,
-                IntList.of(0xFF4D6D, 0xFFD166, 0xFFFFFF),
-                IntList.of(0xFF99AC),
-                true,
-                true
-        );
         ItemStack rocketStack = new ItemStack(Items.FIREWORK_ROCKET);
-        rocketStack.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(explosion)));
+        CompoundTag explosionTag = new CompoundTag();
+        explosionTag.putByte("Type", (byte) 4); // BURST
+        explosionTag.putIntArray("Colors", new int[]{0xFF4D6D, 0xFFD166, 0xFFFFFF});
+        explosionTag.putIntArray("FadeColors", new int[]{0xFF99AC});
+        explosionTag.putBoolean("Trail", true);
+        explosionTag.putBoolean("Flicker", true);
+        ListTag explosions = new ListTag();
+        explosions.add(explosionTag);
+        CompoundTag fireworksTag = rocketStack.getOrCreateTagElement("Fireworks");
+        fireworksTag.putByte("Flight", (byte) 1);
+        fireworksTag.put("Explosions", explosions);
 
         double offsetX = (level.random.nextDouble() - 0.5) * 2.0;
         double offsetZ = (level.random.nextDouble() - 0.5) * 2.0;

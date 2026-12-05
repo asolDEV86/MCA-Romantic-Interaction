@@ -15,27 +15,26 @@ import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.network.DivorceOfferPayload;
 import com.mcaromanticinteraction.network.DivorcePaymentPayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
+import com.mcaromanticinteraction.network.ModMessages;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload.RequestType;
 import com.mcaromanticinteraction.network.PartnerTagsPayload;
 import com.mcaromanticinteraction.network.PlayerInteractionPayload;
 import com.mojang.authlib.GameProfile;
 
-import net.conczin.mca.Config;
-import net.conczin.mca.entity.VillagerEntityMCA;
-import net.conczin.mca.entity.VillagerFactory;
-import net.conczin.mca.entity.VillagerLike;
-import net.conczin.mca.entity.ai.relationship.AgeState;
-import net.conczin.mca.entity.ai.relationship.Gender;
-import net.conczin.mca.entity.ai.relationship.RelationshipState;
-import net.conczin.mca.item.BabyItem;
-import net.conczin.mca.item.components.BabyParentsComponent;
-import net.conczin.mca.registry.DataComponentsMCA;
-import net.conczin.mca.registry.ItemsMCA;
-import net.conczin.mca.server.world.data.FamilyTree;
-import net.conczin.mca.server.world.data.PlayerSaveData;
+import forge.net.conczin.mca.Config;
+import forge.net.conczin.mca.entity.VillagerEntityMCA;
+import forge.net.conczin.mca.entity.VillagerFactory;
+import forge.net.conczin.mca.entity.VillagerLike;
+import forge.net.conczin.mca.entity.ai.relationship.AgeState;
+import forge.net.conczin.mca.entity.ai.relationship.Gender;
+import forge.net.conczin.mca.entity.ai.relationship.RelationshipState;
+import forge.net.conczin.mca.item.BabyItem;
+import forge.net.conczin.mca.item.ItemsMCA;
+import forge.net.conczin.mca.server.world.data.FamilyTree;
+import forge.net.conczin.mca.server.world.data.FamilyTreeNode;
+import forge.net.conczin.mca.server.world.data.PlayerSaveData;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -50,10 +49,8 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.common.util.FakePlayerFactory;
 
 /**
  * Isolated bridge to MCA Reborn so the mod can still run when MCA is not installed.
@@ -122,27 +119,27 @@ public final class McaCompat {
     }
 
     public static boolean hasEngagementRing(ServerPlayer player) {
-        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.ENGAGEMENT_RING) || stack.is(ItemsMCA.ENGAGEMENT_RING_RG));
+        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.ENGAGEMENT_RING.get()) || stack.is(ItemsMCA.ENGAGEMENT_RING_RG.get()));
     }
 
     public static boolean hasWeddingRing(ServerPlayer player) {
-        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG));
+        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.WEDDING_RING.get()) || stack.is(ItemsMCA.WEDDING_RING_RG.get()));
     }
 
     public static boolean hasBouquet(ServerPlayer player) {
-        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.BOUQUET));
+        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.BOUQUET.get()));
     }
 
     public static boolean hasDivorcePapers(ServerPlayer player) {
-        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.DIVORCE_PAPERS) && !isSignedDivorcePaper(stack));
+        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.DIVORCE_PAPERS.get()) && !isSignedDivorcePaper(stack));
     }
 
     public static boolean isSignedDivorcePaper(ItemStack stack) {
-        if (stack.isEmpty() || !stack.is(ItemsMCA.DIVORCE_PAPERS)) {
+        if (stack.isEmpty() || !stack.is(ItemsMCA.DIVORCE_PAPERS.get())) {
             return false;
         }
-        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-        return customData != null && customData.copyTag().contains(TAG_DIVORCE_SIGNATURE);
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.contains(TAG_DIVORCE_SIGNATURE);
     }
 
     private static boolean hasInventoryItem(ServerPlayer player, Predicate<ItemStack> predicate) {
@@ -244,7 +241,7 @@ public final class McaCompat {
                         sender.getUUID(),
                         new PendingDivorcePayment(sender.getUUID(), mannequin.getUUID(), debugDemand, expiresAt)
                 );
-                PacketDistributor.sendToPlayer(
+                ModMessages.sendToPlayer(
                         sender,
                         new DivorcePaymentPayload(mannequin.getUUID(), name, debugDemand, DIVORCE_PAYMENT_TIMEOUT_SECONDS)
                 );
@@ -276,10 +273,11 @@ public final class McaCompat {
         String fatherLabel = senderIsFemale ? fakeLabel : formatParentLabel(sender);
 
         ItemStack baby = createBabyItem(sender, sender, chosenGender, sender.getRandom().nextLong());
-        baby.set(
-                DataComponentsMCA.BABY_PARENTS,
-                new BabyParentsComponent(mother.getUUID(), father.getUUID(), motherLabel, fatherLabel)
-        );
+        CompoundTag babyTag = baby.getOrCreateTag();
+        babyTag.putUUID("mother", mother.getUUID());
+        babyTag.putUUID("father", father.getUUID());
+        babyTag.putString("motherName", motherLabel);
+        babyTag.putString("fatherName", fatherLabel);
         if (!sender.addItem(baby)) {
             sender.drop(baby, false);
         }
@@ -499,7 +497,7 @@ public final class McaCompat {
         }
 
         PENDING_DIVORCE_OFFERS.put(target.getUUID(), new PendingDivorceOffer(sender.getUUID(), target.getUUID()));
-        PacketDistributor.sendToPlayer(target, new DivorceOfferPayload(sender.getUUID(), getResolvedName(sender)));
+        ModMessages.sendToPlayer(target, new DivorceOfferPayload(sender.getUUID(), getResolvedName(sender)));
 
         sender.sendSystemMessage(
                 Component.translatable("message.mcaromanticinteraction.mca.divorce_offer_sent", target.getDisplayName())
@@ -551,7 +549,7 @@ public final class McaCompat {
                 requester.getUUID(),
                 new PendingDivorcePayment(requester.getUUID(), responder.getUUID(), clampedDiamonds, expiresAt)
         );
-        PacketDistributor.sendToPlayer(
+        ModMessages.sendToPlayer(
                 requester,
                 new DivorcePaymentPayload(
                         responder.getUUID(),
@@ -680,10 +678,10 @@ public final class McaCompat {
         }
 
         PENDING_SIGNED_PAPERS.add(initiator.getUUID());
-        PacketDistributor.sendToPlayer(initiator, new DivorceSignaturePayload(getResolvedName(spouse)));
+        ModMessages.sendToPlayer(initiator, new DivorceSignaturePayload(getResolvedName(spouse)));
         if (!(spouse instanceof FakePlayer)) {
             PENDING_SIGNED_PAPERS.add(spouse.getUUID());
-            PacketDistributor.sendToPlayer(spouse, new DivorceSignaturePayload(getResolvedName(initiator)));
+            ModMessages.sendToPlayer(spouse, new DivorceSignaturePayload(getResolvedName(initiator)));
         }
     }
 
@@ -694,28 +692,22 @@ public final class McaCompat {
         int size = player.getInventory().getContainerSize();
         for (int i = 0; i < size; i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ItemsMCA.DIVORCE_PAPERS) && !isSignedDivorcePaper(stack)) {
+            if (stack.is(ItemsMCA.DIVORCE_PAPERS.get()) && !isSignedDivorcePaper(stack)) {
                 ItemStack signedPaper;
                 if (stack.getCount() == 1) {
                     signedPaper = stack;
                 } else {
                     stack.shrink(1);
-                    signedPaper = new ItemStack(ItemsMCA.DIVORCE_PAPERS, 1);
+                    signedPaper = new ItemStack(ItemsMCA.DIVORCE_PAPERS.get(), 1);
                 }
 
-                signedPaper.set(
-                        DataComponents.CUSTOM_NAME,
+                signedPaper.setHoverName(
                         Component.translatable("item.mcaromanticinteraction.signed_divorce_papers")
                                 .withStyle(style -> style.withItalic(false))
                 );
-                CompoundTag tag = new CompoundTag();
-                CustomData existing = signedPaper.get(DataComponents.CUSTOM_DATA);
-                if (existing != null) {
-                    tag = existing.copyTag();
-                }
+                CompoundTag tag = signedPaper.getOrCreateTag();
                 tag.putByteArray(TAG_DIVORCE_SIGNATURE, compressedSignature);
                 tag.putString(TAG_DIVORCE_SPOUSE, spouseName);
-                signedPaper.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
                 if (signedPaper != stack && !player.addItem(signedPaper)) {
                     player.drop(signedPaper, false);
@@ -745,7 +737,7 @@ public final class McaCompat {
                 target.getUUID(),
                 new PendingRequest(sender.getUUID(), target.getUUID(), type, currentTick + REQUEST_TIMEOUT_TICKS)
         );
-        PacketDistributor.sendToPlayer(
+        ModMessages.sendToPlayer(
                 target,
                 new PartnerRequestPayload(sender.getUUID(), getResolvedName(sender), type, REQUEST_TIMEOUT_SECONDS)
         );
@@ -847,7 +839,7 @@ public final class McaCompat {
         int size = requester.getInventory().getContainerSize();
         for (int i = 0; i < size; i++) {
             ItemStack stack = requester.getInventory().getItem(i);
-            if (!stack.isEmpty() && stack.is(ItemsMCA.BOUQUET)) {
+            if (!stack.isEmpty() && stack.is(ItemsMCA.BOUQUET.get())) {
                 ItemStack gift = stack.copyWithCount(1);
                 stack.shrink(1);
                 requester.inventoryMenu.broadcastChanges();
@@ -957,7 +949,7 @@ public final class McaCompat {
         int size = player.getInventory().getContainerSize();
         for (int i = 0; i < size; i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING.get()) || stack.is(ItemsMCA.WEDDING_RING_RG.get()))) {
                 ItemStack ring;
                 if (stack.getCount() == 1) {
                     ring = stack;
@@ -966,19 +958,13 @@ public final class McaCompat {
                     ring = new ItemStack(stack.getItem(), 1);
                 }
 
-                ring.set(
-                        DataComponents.CUSTOM_NAME,
+                ring.setHoverName(
                         Component.translatable("item.mcaromanticinteraction.married_ring", nameA, nameB)
                                 .withStyle(style -> style.withItalic(false))
                 );
-                CompoundTag tag = new CompoundTag();
-                CustomData existing = ring.get(DataComponents.CUSTOM_DATA);
-                if (existing != null) {
-                    tag = existing.copyTag();
-                }
+                CompoundTag tag = ring.getOrCreateTag();
                 tag.putString(TAG_MARRIED_PARTNER_A, nameA);
                 tag.putString(TAG_MARRIED_PARTNER_B, nameB);
-                ring.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
                 if (ring != stack && !player.addItem(ring)) {
                     player.drop(ring, false);
@@ -1029,15 +1015,11 @@ public final class McaCompat {
         ensureFamilyNodeName(tree.getOrCreate(parentA), parentA);
         ensureFamilyNodeName(tree.getOrCreate(parentB), parentB);
         ItemStack baby = createBabyItem(parentA, parentB, chosenGender, receiver.getRandom().nextLong());
-        baby.set(
-                DataComponentsMCA.BABY_PARENTS,
-                new BabyParentsComponent(
-                        parentA.getUUID(),
-                        parentB.getUUID(),
-                        formatParentLabel(parentA),
-                        formatParentLabel(parentB)
-                )
-        );
+        CompoundTag babyTag = baby.getOrCreateTag();
+        babyTag.putUUID("mother", parentA.getUUID());
+        babyTag.putUUID("father", parentB.getUUID());
+        babyTag.putString("motherName", formatParentLabel(parentA));
+        babyTag.putString("fatherName", formatParentLabel(parentB));
         if (!receiver.addItem(baby)) {
             receiver.drop(baby, false);
         }
@@ -1085,7 +1067,7 @@ public final class McaCompat {
         if (chosenGender == null) {
             return BabyItem.createItem(parentA, parentB, seed);
         }
-        ItemStack stack = (chosenGender.binary() == Gender.MALE ? ItemsMCA.BABY_BOY : ItemsMCA.BABY_GIRL).getDefaultInstance();
+        ItemStack stack = new ItemStack(chosenGender.binary() == Gender.MALE ? ItemsMCA.BABY_BOY.get() : ItemsMCA.BABY_GIRL.get());
         VillagerLike<?> villagerA = VillagerLike.toVillager(parentA);
         VillagerLike<?> villagerB = VillagerLike.toVillager(parentB);
         VillagerEntityMCA child = VillagerFactory.newVillager(parentA.level())
@@ -1099,24 +1081,20 @@ public final class McaCompat {
 
         CompoundTag nbt = new CompoundTag();
         child.save(nbt);
-        stack.set(DataComponentsMCA.BABY_NBT, CustomData.of(nbt));
-        stack.set(DataComponentsMCA.BABY_AGE, 0);
-        stack.set(
-                DataComponentsMCA.BABY_PARENTS,
-                new BabyParentsComponent(
-                        parentA.getUUID(),
-                        parentB.getUUID(),
-                        parentA.getName().getString(),
-                        parentB.getName().getString()
-                )
-        );
+        CompoundTag tag = stack.getOrCreateTag();
+        tag.put("baby", nbt);
+        tag.putInt("age", 0);
+        tag.putUUID("mother", parentA.getUUID());
+        tag.putUUID("father", parentB.getUUID());
+        tag.putString("motherName", parentA.getName().getString());
+        tag.putString("fatherName", parentB.getName().getString());
         FamilyTree tree = FamilyTree.get(parentA.serverLevel());
         ensureFamilyNodeName(tree.getOrCreate(parentA), parentA);
         ensureFamilyNodeName(tree.getOrCreate(parentB), parentB);
         return stack;
     }
 
-    private static void ensureFamilyNodeName(net.conczin.mca.server.world.data.FamilyTreeNode node, ServerPlayer player) {
+    private static void ensureFamilyNodeName(FamilyTreeNode node, ServerPlayer player) {
         if (node != null && isPlaceholderName(node.getName())) {
             node.setName(getResolvedName(player));
         }
@@ -1214,7 +1192,7 @@ public final class McaCompat {
 
     public static void sendPartnerTagsTo(ServerPlayer player) {
         syncPartnerTagsIfNeeded(player.server, false);
-        PacketDistributor.sendToPlayer(player, new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS)));
+        ModMessages.sendToPlayer(player, new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS)));
         player.refreshDisplayName();
         player.refreshTabListName();
     }
@@ -1234,7 +1212,7 @@ public final class McaCompat {
 
         LAST_SYNCED_INITIALS.clear();
         LAST_SYNCED_INITIALS.putAll(current);
-        PacketDistributor.sendToAllPlayers(new PartnerTagsPayload(current));
+        ModMessages.sendToAllPlayers(new PartnerTagsPayload(current));
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             player.refreshDisplayName();
             player.refreshTabListName();

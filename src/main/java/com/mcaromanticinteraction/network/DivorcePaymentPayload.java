@@ -1,16 +1,12 @@
 package com.mcaromanticinteraction.network;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import com.mcaromanticinteraction.InteractionTest;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
 
 /**
  * Sent from server to the divorce initiator asking whether they agree to pay the demanded diamonds.
@@ -20,28 +16,25 @@ public record DivorcePaymentPayload(
         String spouseName,
         int diamondAmount,
         int timeoutSeconds
-) implements CustomPacketPayload {
-    public static final Type<DivorcePaymentPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "divorce_payment"));
-
-    public static final StreamCodec<ByteBuf, DivorcePaymentPayload> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC,
-            DivorcePaymentPayload::spouseUuid,
-            ByteBufCodecs.STRING_UTF8,
-            DivorcePaymentPayload::spouseName,
-            ByteBufCodecs.VAR_INT,
-            DivorcePaymentPayload::diamondAmount,
-            ByteBufCodecs.VAR_INT,
-            DivorcePaymentPayload::timeoutSeconds,
-            DivorcePaymentPayload::new
-    );
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+) {
+    public static void encode(DivorcePaymentPayload msg, FriendlyByteBuf buf) {
+        buf.writeUUID(msg.spouseUuid());
+        buf.writeUtf(msg.spouseName());
+        buf.writeVarInt(msg.diamondAmount());
+        buf.writeVarInt(msg.timeoutSeconds());
     }
 
-    public static void handleOnClient(DivorcePaymentPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handleDivorcePaymentClient(payload));
+    public static DivorcePaymentPayload decode(FriendlyByteBuf buf) {
+        return new DivorcePaymentPayload(
+                buf.readUUID(),
+                buf.readUtf(),
+                buf.readVarInt(),
+                buf.readVarInt()
+        );
+    }
+
+    public static void handle(DivorcePaymentPayload payload, Supplier<NetworkEvent.Context> ctx) {
+        InteractionTest.handleDivorcePaymentClient(payload);
+        ctx.get().setPacketHandled(true);
     }
 }

@@ -13,7 +13,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.mcaromanticinteraction.network.ModMessages;
 
 /**
  * Screen shown to the spouse to pick 0..64 diamonds to accept a divorce, or reject it.
@@ -104,7 +104,7 @@ public class DivorceDemandScreen extends Screen {
         }
         this.responded = true;
         int finalAmount = accepted ? Mth.clamp(this.diamondAmount, 0, MAX_DIAMONDS) : 0;
-        PacketDistributor.sendToServer(new DivorceOfferResponsePayload(this.requesterUuid, accepted, finalAmount));
+        ModMessages.sendToServer(new DivorceOfferResponsePayload(this.requesterUuid, accepted, finalAmount));
         super.onClose();
     }
 
@@ -118,12 +118,8 @@ public class DivorceDemandScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTransparentBackground(guiGraphics);
-    }
-
-    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         int centerX = this.width / 2;
         int titleY = (this.height / 2) - 44;

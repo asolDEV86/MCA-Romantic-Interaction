@@ -1,16 +1,12 @@
 package com.mcaromanticinteraction.network;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import com.mcaromanticinteraction.InteractionTest;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
 
 /**
  * Sent from server to the target player to show a Yes/No confirmation prompt with a countdown.
@@ -20,29 +16,26 @@ public record PartnerRequestPayload(
         String requesterName,
         RequestType requestType,
         int timeoutSeconds
-) implements CustomPacketPayload {
-    public static final Type<PartnerRequestPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "partner_request"));
-
-    public static final StreamCodec<ByteBuf, PartnerRequestPayload> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC,
-            PartnerRequestPayload::requesterUuid,
-            ByteBufCodecs.STRING_UTF8,
-            PartnerRequestPayload::requesterName,
-            RequestType.STREAM_CODEC,
-            PartnerRequestPayload::requestType,
-            ByteBufCodecs.VAR_INT,
-            PartnerRequestPayload::timeoutSeconds,
-            PartnerRequestPayload::new
-    );
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+) {
+    public static void encode(PartnerRequestPayload msg, FriendlyByteBuf buf) {
+        buf.writeUUID(msg.requesterUuid());
+        buf.writeUtf(msg.requesterName());
+        buf.writeVarInt(msg.requestType().ordinal());
+        buf.writeVarInt(msg.timeoutSeconds());
     }
 
-    public static void handleOnClient(PartnerRequestPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handlePartnerRequestClient(payload));
+    public static PartnerRequestPayload decode(FriendlyByteBuf buf) {
+        return new PartnerRequestPayload(
+                buf.readUUID(),
+                buf.readUtf(),
+                RequestType.fromId(buf.readVarInt()),
+                buf.readVarInt()
+        );
+    }
+
+    public static void handle(PartnerRequestPayload payload, Supplier<NetworkEvent.Context> ctx) {
+        InteractionTest.handlePartnerRequestClient(payload);
+        ctx.get().setPacketHandled(true);
     }
 
     public enum RequestType {
@@ -52,9 +45,6 @@ public record PartnerRequestPayload(
         PROCREATE("screen.mcaromanticinteraction.request.procreate.title"),
         ADOPT_GIRL("screen.mcaromanticinteraction.request.adopt.title"),
         ADOPT_BOY("screen.mcaromanticinteraction.request.adopt.title");
-
-        public static final StreamCodec<ByteBuf, RequestType> STREAM_CODEC =
-                ByteBufCodecs.VAR_INT.map(RequestType::fromId, RequestType::ordinal);
 
         private final String titleTranslationKey;
 

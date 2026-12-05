@@ -1,33 +1,26 @@
 package com.mcaromanticinteraction.network;
 
+import java.util.function.Supplier;
+
 import com.mcaromanticinteraction.InteractionTest;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
 
 /**
  * Sent from server to both players after divorce payment so each can draw their signature on the divorce paper.
  */
-public record DivorceSignaturePayload(String spouseName) implements CustomPacketPayload {
-    public static final Type<DivorceSignaturePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "divorce_signature"));
-
-    public static final StreamCodec<ByteBuf, DivorceSignaturePayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8,
-            DivorceSignaturePayload::spouseName,
-            DivorceSignaturePayload::new
-    );
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+public record DivorceSignaturePayload(String spouseName) {
+    public static void encode(DivorceSignaturePayload msg, FriendlyByteBuf buf) {
+        buf.writeUtf(msg.spouseName());
     }
 
-    public static void handleOnClient(DivorceSignaturePayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handleDivorceSignatureClient(payload));
+    public static DivorceSignaturePayload decode(FriendlyByteBuf buf) {
+        return new DivorceSignaturePayload(buf.readUtf());
+    }
+
+    public static void handle(DivorceSignaturePayload payload, Supplier<NetworkEvent.Context> ctx) {
+        InteractionTest.handleDivorceSignatureClient(payload);
+        ctx.get().setPacketHandled(true);
     }
 }

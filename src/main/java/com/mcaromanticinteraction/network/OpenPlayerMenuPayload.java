@@ -1,16 +1,12 @@
 package com.mcaromanticinteraction.network;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import com.mcaromanticinteraction.InteractionTest;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
 
 /**
  * Sent from server to client to open the interaction menu with up-to-date server state.
@@ -40,71 +36,65 @@ public record OpenPlayerMenuPayload(
         boolean showDivorce,
         boolean selfHasDivorcePapers,
         boolean targetHasDivorcePapers
-) implements CustomPacketPayload {
-    public static final Type<OpenPlayerMenuPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "open_player_menu"));
-
-    public static final StreamCodec<ByteBuf, OpenPlayerMenuPayload> STREAM_CODEC = StreamCodec.of(
-            (buf, payload) -> {
-                UUIDUtil.STREAM_CODEC.encode(buf, payload.targetUuid());
-                ByteBufCodecs.STRING_UTF8.encode(buf, payload.targetName());
-                ByteBufCodecs.BOOL.encode(buf, payload.showDeclare());
-                ByteBufCodecs.BOOL.encode(buf, payload.declareEnabled());
-                ByteBufCodecs.STRING_UTF8.encode(buf, payload.declareDisabledKey());
-                ByteBufCodecs.BOOL.encode(buf, payload.selfHasBouquet());
-                ByteBufCodecs.BOOL.encode(buf, payload.showEngage());
-                ByteBufCodecs.BOOL.encode(buf, payload.engageEnabled());
-                ByteBufCodecs.STRING_UTF8.encode(buf, payload.engageDisabledKey());
-                ByteBufCodecs.BOOL.encode(buf, payload.selfHasEngagementRing());
-                ByteBufCodecs.BOOL.encode(buf, payload.targetHasEngagementRing());
-                ByteBufCodecs.BOOL.encode(buf, payload.showMarry());
-                ByteBufCodecs.BOOL.encode(buf, payload.marryEnabled());
-                ByteBufCodecs.STRING_UTF8.encode(buf, payload.marryDisabledKey());
-                ByteBufCodecs.BOOL.encode(buf, payload.selfHasRing());
-                ByteBufCodecs.BOOL.encode(buf, payload.targetHasRing());
-                ByteBufCodecs.BOOL.encode(buf, payload.showCoupleActions());
-                ByteBufCodecs.BOOL.encode(buf, payload.secondActionEnabled());
-                ByteBufCodecs.VAR_INT.encode(buf, payload.babyCooldownSeconds());
-                ByteBufCodecs.VAR_INT.encode(buf, payload.kissCooldownSeconds());
-                ByteBufCodecs.BOOL.encode(buf, payload.sameGender());
-                ByteBufCodecs.BOOL.encode(buf, payload.showDivorce());
-                ByteBufCodecs.BOOL.encode(buf, payload.selfHasDivorcePapers());
-                ByteBufCodecs.BOOL.encode(buf, payload.targetHasDivorcePapers());
-            },
-            buf -> new OpenPlayerMenuPayload(
-                    UUIDUtil.STREAM_CODEC.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf)
-            )
-    );
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+) {
+    public static void encode(OpenPlayerMenuPayload payload, FriendlyByteBuf buf) {
+        buf.writeUUID(payload.targetUuid());
+        buf.writeUtf(payload.targetName());
+        buf.writeBoolean(payload.showDeclare());
+        buf.writeBoolean(payload.declareEnabled());
+        buf.writeUtf(payload.declareDisabledKey());
+        buf.writeBoolean(payload.selfHasBouquet());
+        buf.writeBoolean(payload.showEngage());
+        buf.writeBoolean(payload.engageEnabled());
+        buf.writeUtf(payload.engageDisabledKey());
+        buf.writeBoolean(payload.selfHasEngagementRing());
+        buf.writeBoolean(payload.targetHasEngagementRing());
+        buf.writeBoolean(payload.showMarry());
+        buf.writeBoolean(payload.marryEnabled());
+        buf.writeUtf(payload.marryDisabledKey());
+        buf.writeBoolean(payload.selfHasRing());
+        buf.writeBoolean(payload.targetHasRing());
+        buf.writeBoolean(payload.showCoupleActions());
+        buf.writeBoolean(payload.secondActionEnabled());
+        buf.writeVarInt(payload.babyCooldownSeconds());
+        buf.writeVarInt(payload.kissCooldownSeconds());
+        buf.writeBoolean(payload.sameGender());
+        buf.writeBoolean(payload.showDivorce());
+        buf.writeBoolean(payload.selfHasDivorcePapers());
+        buf.writeBoolean(payload.targetHasDivorcePapers());
     }
 
-    public static void handleOnClient(OpenPlayerMenuPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> InteractionTest.handleOpenPlayerMenuClient(payload));
+    public static OpenPlayerMenuPayload decode(FriendlyByteBuf buf) {
+        return new OpenPlayerMenuPayload(
+                buf.readUUID(),
+                buf.readUtf(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readUtf(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readUtf(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readUtf(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readVarInt(),
+                buf.readVarInt(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readBoolean(),
+                buf.readBoolean()
+        );
+    }
+
+    public static void handle(OpenPlayerMenuPayload payload, Supplier<NetworkEvent.Context> ctx) {
+        InteractionTest.handleOpenPlayerMenuClient(payload);
+        ctx.get().setPacketHandled(true);
     }
 }

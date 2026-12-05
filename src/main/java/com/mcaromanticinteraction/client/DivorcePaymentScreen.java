@@ -11,7 +11,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.mcaromanticinteraction.network.ModMessages;
 
 /**
  * Confirmation screen shown to the divorce initiator when their spouse demands diamonds.
@@ -63,7 +63,7 @@ public class DivorcePaymentScreen extends Screen {
             return;
         }
         this.responded = true;
-        PacketDistributor.sendToServer(new DivorcePaymentResponsePayload(this.spouseUuid, accepted));
+        ModMessages.sendToServer(new DivorcePaymentResponsePayload(this.spouseUuid, accepted));
         super.onClose();
     }
 
@@ -90,12 +90,8 @@ public class DivorcePaymentScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTransparentBackground(guiGraphics);
-    }
-
-    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         int centerX = this.width / 2;
         int titleY = (this.height / 2) - 34;

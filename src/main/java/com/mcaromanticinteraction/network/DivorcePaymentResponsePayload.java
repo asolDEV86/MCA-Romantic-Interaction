@@ -1,48 +1,34 @@
 package com.mcaromanticinteraction.network;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
-import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.compat.McaCompat;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.network.NetworkEvent;
 
 /**
  * Sent from the divorce initiator's client to confirm or cancel paying the demanded diamonds.
  */
-public record DivorcePaymentResponsePayload(UUID spouseUuid, boolean accepted) implements CustomPacketPayload {
-    public static final Type<DivorcePaymentResponsePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "divorce_payment_response"));
-
-    public static final StreamCodec<ByteBuf, DivorcePaymentResponsePayload> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC,
-            DivorcePaymentResponsePayload::spouseUuid,
-            ByteBufCodecs.BOOL,
-            DivorcePaymentResponsePayload::accepted,
-            DivorcePaymentResponsePayload::new
-    );
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+public record DivorcePaymentResponsePayload(UUID spouseUuid, boolean accepted) {
+    public static void encode(DivorcePaymentResponsePayload msg, FriendlyByteBuf buf) {
+        buf.writeUUID(msg.spouseUuid());
+        buf.writeBoolean(msg.accepted());
     }
 
-    public static void handleOnServer(DivorcePaymentResponsePayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer payer)) {
-                return;
-            }
-            if (ModList.get().isLoaded("mca")) {
-                McaCompat.handleDivorcePaymentResponse(payer, payload.spouseUuid(), payload.accepted());
-            }
-        });
+    public static DivorcePaymentResponsePayload decode(FriendlyByteBuf buf) {
+        return new DivorcePaymentResponsePayload(buf.readUUID(), buf.readBoolean());
+    }
+
+    public static void handle(DivorcePaymentResponsePayload payload, Supplier<NetworkEvent.Context> ctx) {
+        NetworkEvent.Context context = ctx.get();
+        ServerPlayer payer = context.getSender();
+        if (payer != null && ModList.get().isLoaded("mca")) {
+            McaCompat.handleDivorcePaymentResponse(payer, payload.spouseUuid(), payload.accepted());
+        }
+        context.setPacketHandled(true);
     }
 }

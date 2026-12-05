@@ -11,29 +11,17 @@ import com.mcaromanticinteraction.client.PlayerInteractionScreen;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-// This class will not load on dedicated servers. Accessing client side code from here is safe.
-@Mod(value = InteractionTest.MODID, dist = Dist.CLIENT)
-// You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
-@EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = InteractionTest.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class InteractionTestClient {
-    public InteractionTestClient(ModContainer container, IEventBus modEventBus) {
-        // Allows NeoForge to create a config screen for this mod's configs.
-        // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
-        // Do not forget to add translations for your config options to the en_us.json file.
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+    public static void init() {
         InteractionTest.setOpenPlayerMenuHandler(PlayerInteractionScreen::open);
         InteractionTest.setPartnerRequestHandler(PartnerRequestScreen::open);
         InteractionTest.setDivorceOfferHandler(DivorceDemandScreen::open);
@@ -47,20 +35,19 @@ public class InteractionTestClient {
             }
         });
         InteractionTest.setClientPartnerInitialLookup(PartnerTagClientCache::getInitial);
-        modEventBus.addListener(this::registerGuiLayers);
         if (ModList.get().isLoaded("mca")) {
-            NeoForge.EVENT_BUS.addListener(McaClientCompat::onItemTooltip);
-            NeoForge.EVENT_BUS.addListener(McaClientCompat::onRightClickItem);
+            MinecraftForge.EVENT_BUS.addListener(McaClientCompat::onItemTooltip);
+            MinecraftForge.EVENT_BUS.addListener(McaClientCompat::onRightClickItem);
         }
     }
 
-    private void registerGuiLayers(RegisterGuiLayersEvent event) {
+    @SubscribeEvent
+    public static void registerGuiOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll(HoldInteractHandler.LAYER_ID, HoldInteractHandler::render);
     }
 
     @SubscribeEvent
-    static void onClientSetup(FMLClientSetupEvent event) {
-        // Some client setup code
+    public static void onClientSetup(FMLClientSetupEvent event) {
         InteractionTest.LOGGER.info("HELLO FROM CLIENT SETUP");
         InteractionTest.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
     }

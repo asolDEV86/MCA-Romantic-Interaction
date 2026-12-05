@@ -9,15 +9,15 @@ import com.mcaromanticinteraction.network.PartnerTagsPayload;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * Client-side cache of married players' partner initials for rendering nametags.
  */
-@EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
 public final class PartnerTagClientCache {
     private static final Map<UUID, String> INITIALS = new ConcurrentHashMap<>();
 

@@ -23,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.sounds.SoundEvents;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.mcaromanticinteraction.network.ModMessages;
 
 /**
  * Divorce paper signature screen shown after paying for a divorce (writable)
@@ -31,7 +31,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class DivorceSignatureScreen extends Screen {
     private static final ResourceLocation PAPER_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "textures/gui/divorce_paper.png");
+            new ResourceLocation(InteractionTest.MODID, "textures/gui/divorce_paper.png");
 
     private static final int TEX_SIZE = 64;
     private static final int PAPER_SCALE = 3;
@@ -150,12 +150,8 @@ public class DivorceSignatureScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTransparentBackground(guiGraphics);
-    }
-
-    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         int visibleTopY = this.paperY + VISIBLE_TOP_TEX_Y * PAPER_SCALE;
@@ -335,7 +331,7 @@ public class DivorceSignatureScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(
                 SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F)
         );
-        PacketDistributor.sendToServer(
+        ModMessages.sendToServer(
                 new DivorceSignatureSubmitPayload(this.spouseName, compressPixels(this.pixels))
         );
         this.onClose();
