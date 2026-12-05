@@ -125,7 +125,7 @@ public class DivorceSignatureScreen extends Screen {
     protected void init() {
         super.init();
         int visibleHeight = (VISIBLE_BOTTOM_TEX_Y - VISIBLE_TOP_TEX_Y) * PAPER_SCALE;
-        int headerSpace = 28;
+        int headerSpace = 38;
         int footerSpace = 8 + BUTTON_HEIGHT;
         int totalVisibleHeight = headerSpace + visibleHeight + footerSpace;
 
@@ -164,7 +164,7 @@ public class DivorceSignatureScreen extends Screen {
                 this.font,
                 this.title,
                 paperCenterX,
-                visibleTopY - 24,
+                visibleTopY - 34,
                 COLOR_TITLE
         );
         String promptKey = this.readOnly
@@ -174,7 +174,7 @@ public class DivorceSignatureScreen extends Screen {
                 this.font,
                 Component.translatable(promptKey, this.spouseName),
                 paperCenterX,
-                visibleTopY - 12,
+                visibleTopY - 21,
                 COLOR_SUBTITLE
         );
 
