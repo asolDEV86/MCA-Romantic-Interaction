@@ -3,11 +3,11 @@
   "id": "mcaromanticinteraction",
   "version": "${version}",
   "name": "MCA Romantic Interaction",
-  "description": "Romantic player interactions with optional MCA Reborn integration.",
+  "description": "Add player-to-player interaction for MCA Reborn romance options.",
   "authors": [
-    "asolDEV86"
+    "asoldev"
   ],
-  "license": "All Rights Reserved",
+  "license": "GPL-3.0",
   "environment": "*",
   "entrypoints": {
     "main": [
