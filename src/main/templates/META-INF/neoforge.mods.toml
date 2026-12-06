@@ -42,11 +42,11 @@ displayName="${mod_name}" #mandatory
 #credits="" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
-#authors=""
+authors="asoldev"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-MCA Romantic Interaction mod for Minecraft 1.21.1.
+Add player-to-player interaction for MCA Reborn romance options.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
