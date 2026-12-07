@@ -31,7 +31,7 @@ import org.joml.Vector3f;
 public class CelebrationManager {
     private static final int MARRIAGE_FIREWORKS_DURATION_TICKS = 40; // 2 seconds
     private static final int MARRIAGE_FIREWORKS_INTERVAL_TICKS = 8;
-    private static final int MARRIAGE_MUSIC_DURATION_TICKS = 178; // 8.9 seconds
+    private static final int MARRIAGE_MUSIC_DURATION_TICKS = 100; // 5 seconds
     private static final int BABY_HEARTS_DURATION_TICKS = 100; // 5 seconds
     private static final int BABY_HEARTS_INTERVAL_TICKS = 5;
 
@@ -189,30 +189,12 @@ public class CelebrationManager {
             case 64 -> { leadNote = 13; harmonyNote = 10; }
             case 74 -> leadNote = 10;
             case 78 -> { leadNote = 11; harmonyNote = 6; chime = true; }
-            // Phrase 3: Rising turnaround to finale
-            case 100 -> { leadNote = 6; harmonyNote = 1; }
-            case 112 -> { leadNote = 11; harmonyNote = 6; }
-            case 120 -> { leadNote = 16; harmonyNote = 11; chime = true; }
-            case 128 -> { leadNote = 15; harmonyNote = 10; }
-            case 136 -> leadNote = 13;
-            case 142 -> leadNote = 11;
-            case 148 -> leadNote = 10;
-            case 154 -> { leadNote = 11; harmonyNote = 6; }
-            case 160 -> { leadNote = 13; harmonyNote = 10; }
-            case 168 -> { leadNote = 15; harmonyNote = 11; }
-            case 176 -> { leadNote = 18; harmonyNote = 10; chime = true; }
             default -> { return; }
         }
 
         playWeddingChordAt(entityA, leadNote, harmonyNote, chime);
         if (entityB != null && (entityA == null || entityB.level() != entityA.level() || entityA.distanceToSqr(entityB) > 576.0)) {
             playWeddingChordAt(entityB, leadNote, harmonyNote, chime);
-        }
-        if (tick == 176) {
-            playNoteAt(entityA, SoundEvents.NOTE_BLOCK_CHIME.value(), 22, 0.85f);
-            if (entityB != null && (entityA == null || entityB.level() != entityA.level() || entityA.distanceToSqr(entityB) > 576.0)) {
-                playNoteAt(entityB, SoundEvents.NOTE_BLOCK_CHIME.value(), 22, 0.85f);
-            }
         }
     }
 
