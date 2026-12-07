@@ -1145,6 +1145,7 @@ public final class McaCompat {
             sendMessageIfReal(responder, surnameMsg);
 
             CelebrationManager.startMarriageFireworks(proposer, responder);
+            CelebrationManager.startMarriageMusic(proposer, responder);
             CelebrationManager.startBabyHearts(proposer, responder);
             BabyCooldownData.addRelationshipPoints(
                     proposer.server,
