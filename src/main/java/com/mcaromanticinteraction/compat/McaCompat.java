@@ -284,6 +284,12 @@ public final class McaCompat {
             sender.drop(baby, false);
         }
         BabyCooldownData.setCooldown(sender.server, sender.getUUID());
+        BabyCooldownData.addRelationshipPoints(
+                sender.server,
+                sender.getUUID(),
+                fakeSpouse.getUUID(),
+                BabyCooldownData.POINTS_BABY
+        );
         CelebrationManager.startBabyHearts(sender, sender);
         playWorldSound(sender, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.1f);
         playWorldSound(sender, SoundEvents.PLAYER_LEVELUP, 0.6f, 1.3f);
@@ -439,6 +445,12 @@ public final class McaCompat {
         }
 
         BabyCooldownData.setKissCooldown(sender.server, sender.getUUID());
+        BabyCooldownData.addRelationshipPoints(
+                sender.server,
+                sender.getUUID(),
+                spouse.getUUID(),
+                BabyCooldownData.POINTS_KISS
+        );
         sender.heal(4.0F);
         if (!(spouse instanceof FakePlayer)) {
             spouse.heal(4.0F);
@@ -657,6 +669,7 @@ public final class McaCompat {
         PlayerSaveData.get(initiator).endRelationShip(RelationshipState.SINGLE);
         PlayerSaveData.get(spouse).endRelationShip(RelationshipState.SINGLE);
         BabyCooldownData.clearDating(initiator.server, initiator.getUUID(), spouse.getUUID());
+        BabyCooldownData.clearRelationshipPoints(initiator.server, initiator.getUUID(), spouse.getUUID());
         syncPartnerTagsIfNeeded(initiator.server, true);
 
         if (paidDiamonds > 0) {
@@ -830,6 +843,12 @@ public final class McaCompat {
         }
 
         BabyCooldownData.setDating(requester.server, requester.getUUID(), responder.getUUID());
+        BabyCooldownData.addRelationshipPoints(
+                requester.server,
+                requester.getUUID(),
+                responder.getUUID(),
+                BabyCooldownData.POINTS_DECLARE
+        );
         transferBouquet(requester, responder);
         Component msg = Component.translatable(
                 "message.mcaromanticinteraction.mca.declare_success",
@@ -891,6 +910,12 @@ public final class McaCompat {
         }
 
         BabyCooldownData.setEngaged(requester.server, requester.getUUID(), responder.getUUID());
+        BabyCooldownData.addRelationshipPoints(
+                requester.server,
+                requester.getUUID(),
+                responder.getUUID(),
+                BabyCooldownData.POINTS_ENGAGE
+        );
         Component msg = Component.translatable(
                 "message.mcaromanticinteraction.mca.engage_success",
                 requester.getDisplayName(),
@@ -948,6 +973,12 @@ public final class McaCompat {
 
             CelebrationManager.startMarriageFireworks(proposer, responder);
             CelebrationManager.startBabyHearts(proposer, responder);
+            BabyCooldownData.addRelationshipPoints(
+                    proposer.server,
+                    proposer.getUUID(),
+                    responder.getUUID(),
+                    BabyCooldownData.POINTS_MARRY
+            );
             playWorldSound(proposer, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.0f);
             syncPartnerTagsIfNeeded(proposer.server, true);
         }
@@ -1045,6 +1076,12 @@ public final class McaCompat {
         if (!(parentB instanceof FakePlayer) && !parentB.getUUID().equals(parentA.getUUID())) {
             BabyCooldownData.setCooldown(receiver.server, parentB.getUUID());
         }
+        BabyCooldownData.addRelationshipPoints(
+                receiver.server,
+                parentA.getUUID(),
+                parentB.getUUID(),
+                BabyCooldownData.POINTS_BABY
+        );
         CelebrationManager.startBabyHearts(parentA, parentB);
         playWorldSound(receiver, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.1f);
         playWorldSound(receiver, SoundEvents.PLAYER_LEVELUP, 0.6f, 1.3f);
@@ -1322,6 +1359,47 @@ public final class McaCompat {
             spawnHeadHeart(player.serverLevel(), player);
             if (!(spouse instanceof ServerPlayer)) {
                 spawnHeadHeart(player.serverLevel(), spouse);
+            }
+            if (server.getTickCount() % 200 == 0
+                    && (!(spouse instanceof ServerPlayer) || player.getUUID().compareTo(spouse.getUUID()) < 0)) {
+                BabyCooldownData.addRelationshipPoints(
+                        server,
+                        player.getUUID(),
+                        spouse.getUUID(),
+                        BabyCooldownData.POINTS_PROXIMITY
+                );
+            }
+        }
+    }
+
+    public static void onSleepFinished(ServerLevel level) {
+        var players = level.players();
+        for (int i = 0; i < players.size(); i++) {
+            ServerPlayer playerA = players.get(i);
+            if (!playerA.isSleeping()) {
+                continue;
+            }
+            for (int j = i + 1; j < players.size(); j++) {
+                ServerPlayer playerB = players.get(j);
+                if (!playerB.isSleeping()) {
+                    continue;
+                }
+                if (areCoupled(playerA, playerB.getUUID()) && playerA.distanceToSqr(playerB) <= 100.0) {
+                    BabyCooldownData.addRelationshipPoints(
+                            level.getServer(),
+                            playerA.getUUID(),
+                            playerB.getUUID(),
+                            BabyCooldownData.POINTS_SLEEP_TOGETHER
+                    );
+                    spawnKissHearts(playerA);
+                    spawnKissHearts(playerB);
+                    Component msg = Component.translatable(
+                            "message.mcaromanticinteraction.mca.sleep_together",
+                            BabyCooldownData.POINTS_SLEEP_TOGETHER
+                    ).withStyle(ChatFormatting.LIGHT_PURPLE);
+                    playerA.sendSystemMessage(msg);
+                    playerB.sendSystemMessage(msg);
+                }
             }
         }
     }

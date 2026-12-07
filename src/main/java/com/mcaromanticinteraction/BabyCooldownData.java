@@ -15,16 +15,27 @@ import net.minecraft.world.level.saveddata.SavedData;
 public class BabyCooldownData extends SavedData {
     public static final long COOLDOWN_MILLIS = 90L * 60L * 1000L; // 1 hour 30 minutes
     public static final long KISS_COOLDOWN_MILLIS = 2L * 60L * 1000L; // 2 minutes
+    public static final int MAX_RELATIONSHIP_POINTS = 100;
+    public static final int POINTS_DECLARE = 10;
+    public static final int POINTS_ENGAGE = 15;
+    public static final int POINTS_MARRY = 25;
+    public static final int POINTS_KISS = 5;
+    public static final int POINTS_SLEEP_TOGETHER = 12;
+    public static final int POINTS_BABY = 20;
+    public static final int POINTS_PROXIMITY = 1;
+
     private static final String DATA_NAME = InteractionTest.MODID + "_baby_cooldowns";
     private static final String TAG_COOLDOWNS = "Cooldowns";
     private static final String TAG_KISS_COOLDOWNS = "KissCooldowns";
     private static final String TAG_DATING_PARTNERS = "DatingPartners";
     private static final String TAG_ENGAGED_PARTNERS = "EngagedPartners";
+    private static final String TAG_RELATIONSHIP_POINTS = "RelationshipPoints";
 
     private final Map<UUID, Long> cooldownExpiryMs = new HashMap<>();
     private final Map<UUID, Long> kissCooldownExpiryMs = new HashMap<>();
     private final Map<UUID, UUID> datingPartners = new HashMap<>();
     private final Map<UUID, UUID> engagedPartners = new HashMap<>();
+    private final Map<String, Integer> relationshipPoints = new HashMap<>();
 
     public BabyCooldownData() {}
 
@@ -145,7 +156,40 @@ public class BabyCooldownData extends SavedData {
             data.engagedPartners.remove(engagedPartner, playerUuid);
             changed = true;
         }
+        String uuidStr = playerUuid.toString();
+        if (data.relationshipPoints.keySet().removeIf(key -> key.contains(uuidStr))) {
+            changed = true;
+        }
         if (changed) {
+            data.setDirty();
+        }
+    }
+
+    private static String pairKey(UUID playerA, UUID playerB) {
+        String a = playerA.toString();
+        String b = playerB.toString();
+        return a.compareTo(b) <= 0 ? a + ":" + b : b + ":" + a;
+    }
+
+    public static int getRelationshipPoints(MinecraftServer server, UUID playerA, UUID playerB) {
+        return get(server).relationshipPoints.getOrDefault(pairKey(playerA, playerB), 0);
+    }
+
+    public static int addRelationshipPoints(MinecraftServer server, UUID playerA, UUID playerB, int delta) {
+        BabyCooldownData data = get(server);
+        String key = pairKey(playerA, playerB);
+        int current = data.relationshipPoints.getOrDefault(key, 0);
+        int updated = Math.max(0, Math.min(MAX_RELATIONSHIP_POINTS, current + delta));
+        if (updated != current) {
+            data.relationshipPoints.put(key, updated);
+            data.setDirty();
+        }
+        return updated;
+    }
+
+    public static void clearRelationshipPoints(MinecraftServer server, UUID playerA, UUID playerB) {
+        BabyCooldownData data = get(server);
+        if (data.relationshipPoints.remove(pairKey(playerA, playerB)) != null) {
             data.setDirty();
         }
     }
@@ -170,7 +214,17 @@ public class BabyCooldownData extends SavedData {
         loadMap(tag.getCompound(TAG_KISS_COOLDOWNS), data.kissCooldownExpiryMs, now);
         loadUuidMap(tag.getCompound(TAG_DATING_PARTNERS), data.datingPartners);
         loadUuidMap(tag.getCompound(TAG_ENGAGED_PARTNERS), data.engagedPartners);
+        loadIntMap(tag.getCompound(TAG_RELATIONSHIP_POINTS), data.relationshipPoints);
         return data;
+    }
+
+    private static void loadIntMap(CompoundTag mapTag, Map<String, Integer> target) {
+        for (String key : mapTag.getAllKeys()) {
+            int val = mapTag.getInt(key);
+            if (val > 0) {
+                target.put(key, Math.min(MAX_RELATIONSHIP_POINTS, val));
+            }
+        }
     }
 
     private static void loadUuidMap(CompoundTag mapTag, Map<UUID, UUID> target) {
@@ -202,7 +256,18 @@ public class BabyCooldownData extends SavedData {
         tag.put(TAG_KISS_COOLDOWNS, saveMap(this.kissCooldownExpiryMs, now));
         tag.put(TAG_DATING_PARTNERS, saveUuidMap(this.datingPartners));
         tag.put(TAG_ENGAGED_PARTNERS, saveUuidMap(this.engagedPartners));
+        tag.put(TAG_RELATIONSHIP_POINTS, saveIntMap(this.relationshipPoints));
         return tag;
+    }
+
+    private static CompoundTag saveIntMap(Map<String, Integer> source) {
+        CompoundTag mapTag = new CompoundTag();
+        for (Map.Entry<String, Integer> entry : source.entrySet()) {
+            if (entry.getValue() > 0) {
+                mapTag.putInt(entry.getKey(), entry.getValue());
+            }
+        }
+        return mapTag;
     }
 
     private static CompoundTag saveUuidMap(Map<UUID, UUID> source) {

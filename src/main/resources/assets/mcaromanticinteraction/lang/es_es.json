@@ -108,5 +108,12 @@
   "message.mcaromanticinteraction.playerm.spawned": "Maniquí masculino (PlayerM) generado frente a ti. Mantén clic derecho sobre él.",
   "message.mcaromanticinteraction.target_busy": "Otro jugador ya está interactuando con esta persona.",
   "message.mcaromanticinteraction.target_interacting_with_you": "Esta persona está interactuando contigo ahora mismo. Espera a que termine.",
-  "message.mcaromanticinteraction.cleartstatus.success": "Se limpió el estado de relación y los cooldowns de %s."
+  "message.mcaromanticinteraction.cleartstatus.success": "Se limpió el estado de relación y los cooldowns de %s.",
+  "message.mcaromanticinteraction.mca.sleep_together": "Durmieron juntos ♥ (+%s de vínculo)",
+  "screen.mcaromanticinteraction.progression.label": "Vínculo: %s/%s • %s",
+  "screen.mcaromanticinteraction.progression.rank_1": "Chispa Inicial",
+  "screen.mcaromanticinteraction.progression.rank_2": "Enamorados",
+  "screen.mcaromanticinteraction.progression.rank_3": "Almas Gemelas",
+  "screen.mcaromanticinteraction.progression.rank_4": "Amor Eterno",
+  "screen.mcaromanticinteraction.progression.rank_5": "Vínculo Máximo"
 }

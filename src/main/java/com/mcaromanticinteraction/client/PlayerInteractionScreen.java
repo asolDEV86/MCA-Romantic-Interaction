@@ -93,6 +93,9 @@ public class PlayerInteractionScreen extends Screen {
     private final boolean showDivorce;
     private final boolean selfHasDivorcePapers;
     private final boolean targetHasDivorcePapers;
+    private final int relationshipPoints;
+    private final int relationshipMaxPoints;
+    private int progressionBarY = -1;
     private final ItemStack bouquetStack;
     private final ItemStack engagementRingStack;
     private final ItemStack weddingRingStack;
@@ -133,7 +136,9 @@ public class PlayerInteractionScreen extends Screen {
             boolean sameGender,
             boolean showDivorce,
             boolean selfHasDivorcePapers,
-            boolean targetHasDivorcePapers
+            boolean targetHasDivorcePapers,
+            int relationshipPoints,
+            int relationshipMaxPoints
     ) {
         super(Component.literal("Romantic Interaction"));
         this.targetUuid = targetUuid;
@@ -160,6 +165,8 @@ public class PlayerInteractionScreen extends Screen {
         this.showDivorce = showDivorce;
         this.selfHasDivorcePapers = selfHasDivorcePapers;
         this.targetHasDivorcePapers = targetHasDivorcePapers;
+        this.relationshipPoints = relationshipPoints;
+        this.relationshipMaxPoints = Math.max(1, relationshipMaxPoints);
         boolean mcaLoaded = ModList.get().isLoaded("mca");
         this.bouquetStack = mcaLoaded
                 ? McaClientCompat.createBouquetStack()
@@ -200,7 +207,9 @@ public class PlayerInteractionScreen extends Screen {
                 payload.sameGender(),
                 payload.showDivorce(),
                 payload.selfHasDivorcePapers(),
-                payload.targetHasDivorcePapers()
+                payload.targetHasDivorcePapers(),
+                payload.relationshipPoints(),
+                payload.relationshipMaxPoints()
         ));
     }
 
@@ -302,7 +311,9 @@ public class PlayerInteractionScreen extends Screen {
         }
 
         int buttonX = (this.width - BUTTON_WIDTH) / 2;
-        int currentY = Math.max(TITLE_Y + TITLE_HEIGHT + 12, (this.height - totalHeight) / 2);
+        int minTop = TITLE_Y + TITLE_HEIGHT + (this.showCoupleActions ? 32 : 12);
+        int currentY = Math.max(minTop, (this.height - totalHeight) / 2);
+        this.progressionBarY = this.showCoupleActions ? (currentY - 16) : -1;
 
         for (OptionEntry entry : options) {
             Button button = Button.builder(
@@ -386,11 +397,57 @@ public class PlayerInteractionScreen extends Screen {
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         renderTitleImage(guiGraphics);
+        renderProgressionBar(guiGraphics);
         renderDisabledReasons(guiGraphics);
         renderBouquetIndicator(guiGraphics, mouseX, mouseY);
         renderEngageRingIndicator(guiGraphics, mouseX, mouseY);
         renderEngagementRingIndicators(guiGraphics, mouseX, mouseY);
         renderDivorcePapersIndicator(guiGraphics, mouseX, mouseY);
+    }
+
+    private void renderProgressionBar(GuiGraphics guiGraphics) {
+        if (!this.showCoupleActions || this.progressionBarY < 0) {
+            return;
+        }
+        int barWidth = 160;
+        int barHeight = 8;
+        int barX = (this.width - barWidth) / 2;
+        int barY = this.progressionBarY;
+
+        float ratio = Math.max(0.0f, Math.min(1.0f, this.relationshipPoints / (float) this.relationshipMaxPoints));
+        int fillWidth = Math.round(barWidth * ratio);
+        int percent = Math.round(ratio * 100.0f);
+
+        String rankKey;
+        if (percent >= 100) {
+            rankKey = "screen.mcaromanticinteraction.progression.rank_5";
+        } else if (percent >= 80) {
+            rankKey = "screen.mcaromanticinteraction.progression.rank_4";
+        } else if (percent >= 50) {
+            rankKey = "screen.mcaromanticinteraction.progression.rank_3";
+        } else if (percent >= 20) {
+            rankKey = "screen.mcaromanticinteraction.progression.rank_2";
+        } else {
+            rankKey = "screen.mcaromanticinteraction.progression.rank_1";
+        }
+
+        Component label = Component.translatable(
+                "screen.mcaromanticinteraction.progression.label",
+                this.relationshipPoints,
+                this.relationshipMaxPoints,
+                Component.translatable(rankKey)
+        );
+        guiGraphics.drawCenteredString(this.font, label, this.width / 2, barY - 11, 0xFFFFB3CF);
+
+        // Outer border and dark track
+        guiGraphics.fill(barX - 1, barY - 1, barX + barWidth + 1, barY + barHeight + 1, 0xFF1A0D14);
+        guiGraphics.fill(barX, barY, barX + barWidth, barY + barHeight, 0xFF331B27);
+        if (fillWidth > 0) {
+            int fillColor = percent >= 100 ? 0xFFFFC14D : 0xFFFF4D8D;
+            int highlightColor = percent >= 100 ? 0xFFFFE699 : 0xFFFF99C2;
+            guiGraphics.fill(barX, barY, barX + fillWidth, barY + barHeight, fillColor);
+            guiGraphics.fill(barX, barY, barX + fillWidth, barY + 2, highlightColor);
+        }
     }
 
     private void renderEngageRingIndicator(GuiGraphics guiGraphics, int mouseX, int mouseY) {

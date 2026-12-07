@@ -55,6 +55,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.SleepFinishedTimeEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -354,6 +355,13 @@ public class InteractionTest {
     }
 
     @SubscribeEvent
+    public void onSleepFinished(SleepFinishedTimeEvent event) {
+        if (ModList.get().isLoaded("mca") && event.getLevel() instanceof ServerLevel serverLevel) {
+            McaCompat.onSleepFinished(serverLevel);
+        }
+    }
+
+    @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         ACTIVE_INTERACTION_BY_INITIATOR.clear();
         ACTIVE_INTERACTION_BY_TARGET.clear();
@@ -578,6 +586,11 @@ public class InteractionTest {
         String targetName = mcaLoaded && target instanceof ServerPlayer targetPlayer
                 ? McaCompat.getResolvedName(targetPlayer)
                 : target.getName().getString();
+        int relationshipPoints = BabyCooldownData.getRelationshipPoints(
+                serverPlayer.server,
+                serverPlayer.getUUID(),
+                target.getUUID()
+        );
         PacketDistributor.sendToPlayer(
                 serverPlayer,
                 new OpenPlayerMenuPayload(
@@ -604,7 +617,9 @@ public class InteractionTest {
                         sameGender,
                         marriedTogether,
                         selfHasDivorcePapers,
-                        targetHasDivorcePapers
+                        targetHasDivorcePapers,
+                        relationshipPoints,
+                        BabyCooldownData.MAX_RELATIONSHIP_POINTS
                 )
         );
     }

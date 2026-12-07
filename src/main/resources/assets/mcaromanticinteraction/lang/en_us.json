@@ -116,5 +116,12 @@
   "message.mcaromanticinteraction.playerm.spawned": "Male debug mannequin (PlayerM) spawned in front of you. Hold right-click on it.",
   "message.mcaromanticinteraction.target_busy": "Someone else is already interacting with this player.",
   "message.mcaromanticinteraction.target_interacting_with_you": "This player is currently interacting with you. Wait until they finish.",
-  "message.mcaromanticinteraction.cleartstatus.success": "Cleared relationship status and cooldowns for %s."
+  "message.mcaromanticinteraction.cleartstatus.success": "Cleared relationship status and cooldowns for %s.",
+  "message.mcaromanticinteraction.mca.sleep_together": "You slept together ♥ (+%s bond)",
+  "screen.mcaromanticinteraction.progression.label": "Bond: %s/%s • %s",
+  "screen.mcaromanticinteraction.progression.rank_1": "Initial Spark",
+  "screen.mcaromanticinteraction.progression.rank_2": "In Love",
+  "screen.mcaromanticinteraction.progression.rank_3": "Soulmates",
+  "screen.mcaromanticinteraction.progression.rank_4": "Eternal Love",
+  "screen.mcaromanticinteraction.progression.rank_5": "Max Bond"
 }
