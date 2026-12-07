@@ -210,13 +210,13 @@ public class CelebrationManager {
             case BABY_HEARTS -> level.sendParticles(
                     ParticleTypes.HEART,
                     target.getX(),
-                    target.getY() + target.getBbHeight() + 0.55,
+                    target.getY() + target.getBbHeight() + 0.65,
                     target.getZ(),
-                    6,
-                    0.35,
+                    4,
                     0.25,
-                    0.35,
-                    0.05
+                    0.10,
+                    0.25,
+                    0.02
             );
         }
     }

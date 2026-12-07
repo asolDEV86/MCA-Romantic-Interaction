@@ -527,12 +527,12 @@ public final class McaCompat {
         level.sendParticles(
                 ParticleTypes.HEART,
                 target.getX(),
-                target.getY() + target.getBbHeight() + 0.3,
+                target.getY() + target.getBbHeight() + 0.65,
                 target.getZ(),
                 4,
-                0.25,
-                0.15,
-                0.25,
+                0.22,
+                0.10,
+                0.22,
                 0.02
         );
     }
