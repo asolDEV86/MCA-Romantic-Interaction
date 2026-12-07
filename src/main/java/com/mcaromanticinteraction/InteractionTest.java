@@ -18,6 +18,8 @@ import com.mcaromanticinteraction.network.DivorcePaymentResponsePayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
 import com.mcaromanticinteraction.network.DivorceSignatureSubmitPayload;
 import com.mcaromanticinteraction.network.EndPlayerInteractionPayload;
+import com.mcaromanticinteraction.network.MarriageSurnameConfirmPayload;
+import com.mcaromanticinteraction.network.MarriageSurnameConfirmResponsePayload;
 import com.mcaromanticinteraction.network.MarriageSurnamePromptPayload;
 import com.mcaromanticinteraction.network.MarriageSurnameSubmitPayload;
 import com.mcaromanticinteraction.network.OpenPlayerMenuPayload;
@@ -80,6 +82,7 @@ public class InteractionTest {
     private static Consumer<DivorceSignaturePayload> divorceSignatureHandler = payload -> {};
     private static Consumer<PartnerTagsPayload> partnerTagsHandler = payload -> {};
     private static Consumer<MarriageSurnamePromptPayload> marriageSurnamePromptHandler = payload -> {};
+    private static Consumer<MarriageSurnameConfirmPayload> marriageSurnameConfirmHandler = payload -> {};
     private static Runnable closeInteractionMenuHandler = () -> {};
     private static Function<UUID, String> clientPartnerInitialLookup = uuid -> "";
     private static Function<UUID, String> clientSurnameLookup = uuid -> "";
@@ -158,6 +161,14 @@ public class InteractionTest {
         marriageSurnamePromptHandler.accept(payload);
     }
 
+    public static void setMarriageSurnameConfirmHandler(Consumer<MarriageSurnameConfirmPayload> handler) {
+        marriageSurnameConfirmHandler = handler;
+    }
+
+    public static void handleMarriageSurnameConfirmClient(MarriageSurnameConfirmPayload payload) {
+        marriageSurnameConfirmHandler.accept(payload);
+    }
+
     public static void setCloseInteractionMenuHandler(Runnable handler) {
         closeInteractionMenuHandler = handler;
     }
@@ -208,6 +219,11 @@ public class InteractionTest {
                 MarriageSurnameSubmitPayload.STREAM_CODEC,
                 MarriageSurnameSubmitPayload::handleOnServer
         );
+        registrar.playToServer(
+                MarriageSurnameConfirmResponsePayload.TYPE,
+                MarriageSurnameConfirmResponsePayload.STREAM_CODEC,
+                MarriageSurnameConfirmResponsePayload::handleOnServer
+        );
         registrar.playToClient(
                 CloseInteractionMenuPayload.TYPE,
                 CloseInteractionMenuPayload.STREAM_CODEC,
@@ -247,6 +263,11 @@ public class InteractionTest {
                 MarriageSurnamePromptPayload.TYPE,
                 MarriageSurnamePromptPayload.STREAM_CODEC,
                 MarriageSurnamePromptPayload::handleOnClient
+        );
+        registrar.playToClient(
+                MarriageSurnameConfirmPayload.TYPE,
+                MarriageSurnameConfirmPayload.STREAM_CODEC,
+                MarriageSurnameConfirmPayload::handleOnClient
         );
     }
 

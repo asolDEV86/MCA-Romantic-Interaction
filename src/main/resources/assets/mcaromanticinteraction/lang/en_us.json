@@ -129,5 +129,11 @@
   "screen.mcaromanticinteraction.surname.hint": "e.g. Smith",
   "screen.mcaromanticinteraction.surname.confirm": "Confirm",
   "screen.mcaromanticinteraction.surname.skip": "Skip",
-  "message.mcaromanticinteraction.mca.surname_chosen": "%s and %s now share the surname %s!"
+  "screen.mcaromanticinteraction.surname_confirm.title": "Confirm Family Surname",
+  "screen.mcaromanticinteraction.surname_confirm.subtitle": "%s chose the surname: %s",
+  "message.mcaromanticinteraction.mca.surname_chosen": "%s and %s now share the surname %s!",
+  "message.mcaromanticinteraction.mca.surname_choosing": "%s is choosing the family surname...",
+  "message.mcaromanticinteraction.mca.surname_waiting": "Waiting for %s to confirm the surname \"%s\"...",
+  "message.mcaromanticinteraction.mca.surname_rejected_self": "You declined the proposed surname. You remain engaged.",
+  "message.mcaromanticinteraction.mca.surname_rejected_other": "%s did not agree with the surname. You remain engaged."
 }

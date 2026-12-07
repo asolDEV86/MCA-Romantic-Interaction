@@ -15,6 +15,7 @@ import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.network.DivorceOfferPayload;
 import com.mcaromanticinteraction.network.DivorcePaymentPayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
+import com.mcaromanticinteraction.network.MarriageSurnameConfirmPayload;
 import com.mcaromanticinteraction.network.MarriageSurnamePromptPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload.RequestType;
@@ -70,6 +71,7 @@ public final class McaCompat {
     private record PendingRequest(UUID requesterUuid, UUID targetUuid, RequestType type, int expiresAtTick) {}
     private record PendingDivorceOffer(UUID requesterUuid, UUID targetUuid) {}
     private record PendingDivorcePayment(UUID payerUuid, UUID receiverUuid, int diamondAmount, int expiresAtTick) {}
+    private record PendingSurnameApproval(UUID proposerUuid, UUID responderUuid, String surname) {}
 
     public static final String TAG_DIVORCE_SIGNATURE = "mcaromanticinteraction_signature";
     public static final String TAG_DIVORCE_SPOUSE = "mcaromanticinteraction_spouse";
@@ -84,8 +86,10 @@ public final class McaCompat {
     private static final Map<UUID, PendingDivorcePayment> PENDING_DIVORCE_PAYMENTS = new HashMap<>();
     // Players who just divorced and are awaiting their signature submission.
     private static final Set<UUID> PENDING_SIGNED_PAPERS = new HashSet<>();
-    // Maps proposer UUID -> spouse UUID awaiting optional shared family surname choice.
+    // Maps proposer UUID -> spouse UUID awaiting shared family surname choice.
     private static final Map<UUID, UUID> PENDING_SURNAME_CHOICE = new HashMap<>();
+    // Maps responder UUID -> pending surname approval before finalizing marriage.
+    private static final Map<UUID, PendingSurnameApproval> PENDING_SURNAME_APPROVAL = new HashMap<>();
     // Last partner-initial and surname maps sent to clients, used to avoid redundant syncs.
     private static final Map<UUID, String> LAST_SYNCED_INITIALS = new HashMap<>();
     private static final Map<UUID, String> LAST_SYNCED_SURNAMES = new HashMap<>();
@@ -959,10 +963,123 @@ public final class McaCompat {
             return;
         }
 
+        PENDING_SURNAME_CHOICE.put(proposer.getUUID(), responder.getUUID());
+        PacketDistributor.sendToPlayer(
+                proposer,
+                new MarriageSurnamePromptPayload(responder.getUUID(), getResolvedName(responder))
+        );
+        sendMessageIfReal(
+                responder,
+                Component.translatable("message.mcaromanticinteraction.mca.surname_choosing", proposer.getDisplayName())
+                        .withStyle(ChatFormatting.YELLOW)
+        );
+    }
+
+    public static void applyMarriageSurname(ServerPlayer sender, UUID spouseUuid, String rawSurname) {
+        UUID expectedSpouse = PENDING_SURNAME_CHOICE.remove(sender.getUUID());
+        if (expectedSpouse == null || !expectedSpouse.equals(spouseUuid)) {
+            return;
+        }
+        String sanitized = rawSurname == null ? "" : rawSurname.trim().replaceAll("\\s+", " ");
+        if (sanitized.isEmpty()) {
+            return;
+        }
+        if (sanitized.length() > 20) {
+            sanitized = sanitized.substring(0, 20);
+        }
+
+        ServerPlayer spouse = sender.server.getPlayerList().getPlayer(spouseUuid);
+        if (spouse == null) {
+            Entity debugEntity = sender.serverLevel().getEntity(spouseUuid);
+            if (InteractionTest.isDebugPlayer(debugEntity)) {
+                spouse = FakePlayerFactory.get(
+                        sender.serverLevel(),
+                        new GameProfile(debugEntity.getUUID(), debugEntity.getName().getString())
+                );
+            }
+        }
+        if (spouse == null) {
+            return;
+        }
+        if (spouse instanceof FakePlayer) {
+            finalizeMarriage(sender, spouse, sanitized);
+            return;
+        }
+
+        PENDING_SURNAME_APPROVAL.put(
+                spouse.getUUID(),
+                new PendingSurnameApproval(sender.getUUID(), spouse.getUUID(), sanitized)
+        );
+        PacketDistributor.sendToPlayer(
+                spouse,
+                new MarriageSurnameConfirmPayload(sender.getUUID(), getResolvedName(sender), sanitized)
+        );
+        sendMessageIfReal(
+                sender,
+                Component.translatable("message.mcaromanticinteraction.mca.surname_waiting", spouse.getDisplayName(), sanitized)
+                        .withStyle(ChatFormatting.YELLOW)
+        );
+    }
+
+    public static void handleMarriageSurnameConfirmResponse(ServerPlayer responder, UUID proposerUuid, boolean accepted) {
+        PendingSurnameApproval pending = PENDING_SURNAME_APPROVAL.remove(responder.getUUID());
+        if (pending == null || !pending.proposerUuid().equals(proposerUuid)) {
+            return;
+        }
+        ServerPlayer proposer = responder.server.getPlayerList().getPlayer(proposerUuid);
+        if (!accepted) {
+            sendMessageIfReal(
+                    responder,
+                    Component.translatable("message.mcaromanticinteraction.mca.surname_rejected_self")
+                            .withStyle(ChatFormatting.GRAY)
+            );
+            playPrivateSound(responder, SoundEvents.VILLAGER_NO, 0.7f, 1.0f);
+            if (proposer != null) {
+                sendMessageIfReal(
+                        proposer,
+                        Component.translatable("message.mcaromanticinteraction.mca.surname_rejected_other", responder.getDisplayName())
+                                .withStyle(ChatFormatting.RED)
+                );
+                playPrivateSound(proposer, SoundEvents.VILLAGER_NO, 0.7f, 1.0f);
+            }
+            return;
+        }
+        if (proposer == null) {
+            sendMessageIfReal(
+                    responder,
+                    Component.translatable("message.mcaromanticinteraction.mca.request_expired")
+                            .withStyle(ChatFormatting.GRAY)
+            );
+            return;
+        }
+        finalizeMarriage(proposer, responder, pending.surname());
+    }
+
+    private static void finalizeMarriage(ServerPlayer proposer, ServerPlayer responder, String surname) {
+        if (!BabyCooldownData.areEngaged(proposer.server, proposer.getUUID(), responder.getUUID())) {
+            sendMessageIfReal(
+                    proposer,
+                    Component.translatable("message.mcaromanticinteraction.mca.need_engaged")
+                            .withStyle(ChatFormatting.RED)
+            );
+            return;
+        }
+        if (PlayerSaveData.get(proposer).isMarried() || PlayerSaveData.get(responder).isMarried()) {
+            return;
+        }
+        if (!hasWeddingRing(proposer) || (!(responder instanceof FakePlayer) && !hasWeddingRing(responder))) {
+            Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
+                    .withStyle(ChatFormatting.RED);
+            sendMessageIfReal(proposer, ringMsg);
+            sendMessageIfReal(responder, ringMsg);
+            return;
+        }
+
         PlayerSaveData.get(responder).marry(proposer);
         PlayerSaveData.get(proposer).marry(responder);
 
         if (PlayerSaveData.get(responder).isMarriedTo(proposer.getUUID())) {
+            BabyCooldownData.setCoupleSurname(proposer.server, proposer.getUUID(), responder.getUUID(), surname);
             String nameA = getResolvedName(proposer);
             String nameB = getResolvedName(responder);
             inscribeMarriageRing(proposer, nameA, nameB);
@@ -978,6 +1095,15 @@ public final class McaCompat {
             sendMessageIfReal(proposer, marriedMsg);
             sendMessageIfReal(responder, marriedMsg);
 
+            Component surnameMsg = Component.translatable(
+                    "message.mcaromanticinteraction.mca.surname_chosen",
+                    proposer.getDisplayName(),
+                    responder.getDisplayName(),
+                    surname
+            ).withStyle(ChatFormatting.GOLD);
+            sendMessageIfReal(proposer, surnameMsg);
+            sendMessageIfReal(responder, surnameMsg);
+
             CelebrationManager.startMarriageFireworks(proposer, responder);
             CelebrationManager.startBabyHearts(proposer, responder);
             BabyCooldownData.addRelationshipPoints(
@@ -988,42 +1114,6 @@ public final class McaCompat {
             );
             playWorldSound(proposer, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.0f);
             syncPartnerTagsIfNeeded(proposer.server, true);
-            PENDING_SURNAME_CHOICE.put(proposer.getUUID(), responder.getUUID());
-            PacketDistributor.sendToPlayer(
-                    proposer,
-                    new MarriageSurnamePromptPayload(responder.getUUID(), getResolvedName(responder))
-            );
-        }
-    }
-
-    public static void applyMarriageSurname(ServerPlayer sender, UUID spouseUuid, String rawSurname) {
-        UUID expectedSpouse = PENDING_SURNAME_CHOICE.remove(sender.getUUID());
-        if (expectedSpouse == null || !expectedSpouse.equals(spouseUuid) || !areMarriedToEntity(sender, spouseUuid)) {
-            return;
-        }
-        String sanitized = rawSurname == null ? "" : rawSurname.trim().replaceAll("\\s+", " ");
-        if (sanitized.isEmpty()) {
-            return;
-        }
-        if (sanitized.length() > 20) {
-            sanitized = sanitized.substring(0, 20);
-        }
-        BabyCooldownData.setCoupleSurname(sender.server, sender.getUUID(), spouseUuid, sanitized);
-        syncPartnerTagsIfNeeded(sender.server, true);
-
-        ServerPlayer spouse = sender.server.getPlayerList().getPlayer(spouseUuid);
-        Component spouseDisplay = spouse != null
-                ? spouse.getDisplayName()
-                : Component.literal(getPartnerDisplayName(sender, spouseUuid));
-        Component msg = Component.translatable(
-                "message.mcaromanticinteraction.mca.surname_chosen",
-                sender.getDisplayName(),
-                spouseDisplay,
-                sanitized
-        ).withStyle(ChatFormatting.GOLD);
-        sendMessageIfReal(sender, msg);
-        if (spouse != null) {
-            sendMessageIfReal(spouse, msg);
         }
     }
 

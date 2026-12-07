@@ -62,18 +62,13 @@ public class MarriageSurnameScreen extends Screen {
         this.confirmButton = Button.builder(
                 Component.translatable("screen.mcaromanticinteraction.surname.confirm"),
                 b -> submit(this.surnameBox.getValue().trim())
-        ).bounds(centerX - 95, centerY + 22, 90, Button.DEFAULT_HEIGHT).build();
+        ).bounds(centerX - 60, centerY + 22, 120, Button.DEFAULT_HEIGHT).build();
         this.confirmButton.active = false;
         this.addRenderableWidget(this.confirmButton);
-
-        this.addRenderableWidget(Button.builder(
-                Component.translatable("screen.mcaromanticinteraction.surname.skip"),
-                b -> submit("")
-        ).bounds(centerX + 5, centerY + 22, 90, Button.DEFAULT_HEIGHT).build());
     }
 
     private void submit(String surname) {
-        if (this.submitted) {
+        if (this.submitted || surname.isEmpty()) {
             return;
         }
         this.submitted = true;
@@ -94,12 +89,15 @@ public class MarriageSurnameScreen extends Screen {
     }
 
     @Override
+    public boolean shouldCloseOnEsc() {
+        return false;
+    }
+
+    @Override
     public void onClose() {
-        if (!this.submitted) {
-            submit("");
-            return;
+        if (this.submitted) {
+            super.onClose();
         }
-        super.onClose();
     }
 
     @Override

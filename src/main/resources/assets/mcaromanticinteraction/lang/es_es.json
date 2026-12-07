@@ -121,5 +121,11 @@
   "screen.mcaromanticinteraction.surname.hint": "Ej: García",
   "screen.mcaromanticinteraction.surname.confirm": "Confirmar",
   "screen.mcaromanticinteraction.surname.skip": "Omitir",
-  "message.mcaromanticinteraction.mca.surname_chosen": "¡%s y %s ahora comparten el apellido %s!"
+  "screen.mcaromanticinteraction.surname_confirm.title": "Confirmar apellido familiar",
+  "screen.mcaromanticinteraction.surname_confirm.subtitle": "%s eligió el apellido: %s",
+  "message.mcaromanticinteraction.mca.surname_chosen": "¡%s y %s ahora comparten el apellido %s!",
+  "message.mcaromanticinteraction.mca.surname_choosing": "%s está eligiendo el apellido familiar...",
+  "message.mcaromanticinteraction.mca.surname_waiting": "Esperando a que %s confirme el apellido \"%s\"...",
+  "message.mcaromanticinteraction.mca.surname_rejected_self": "Rechazaste el apellido propuesto. Siguen comprometidos.",
+  "message.mcaromanticinteraction.mca.surname_rejected_other": "%s no estuvo de acuerdo con el apellido. Siguen comprometidos."
 }
