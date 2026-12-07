@@ -13,6 +13,8 @@ import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.ModRegistry;
 import com.mcaromanticinteraction.compat.McaCompat;
 import com.mcaromanticinteraction.item.GiftItem;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -30,10 +32,10 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
 public class GiveGiftMenu extends AbstractContainerMenu {
-    public static final int GIFT_SLOT = 0;
+    public static final int GIFT_SLOTS = GiftMenu.GIFT_SLOTS;
     public static final int BUTTON_SEND = 0;
 
-    private final SimpleContainer giftContainer = new SimpleContainer(1);
+    private final SimpleContainer giftContainer = new SimpleContainer(GIFT_SLOTS);
     private final UUID targetUuid;
     private final String targetName;
     private final int visualTargetId;
@@ -58,18 +60,20 @@ public class GiveGiftMenu extends AbstractContainerMenu {
         this.targetName = targetName;
         this.visualTargetId = visualTargetId;
 
-        // Single centered gift slot; accepts ONLY GiftItem
-        this.addSlot(new Slot(this.giftContainer, 0, 80, 18) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return stack.getItem() instanceof GiftItem;
-            }
+        // 9 gift slots in one row (matching GiftMenu); accepts ONLY GiftItem
+        for (int col = 0; col < GIFT_SLOTS; col++) {
+            this.addSlot(new Slot(this.giftContainer, col, 8 + col * 18, 18) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return stack.getItem() instanceof GiftItem;
+                }
 
-            @Override
-            public int getMaxStackSize() {
-                return 1;
-            }
-        });
+                @Override
+                public int getMaxStackSize() {
+                    return 1;
+                }
+            });
+        }
 
         // Player inventory (3 rows of 9)
         for (int row = 0; row < 3; row++) {
@@ -85,8 +89,13 @@ public class GiveGiftMenu extends AbstractContainerMenu {
     }
 
     public boolean hasGift() {
-        ItemStack stack = this.giftContainer.getItem(0);
-        return !stack.isEmpty() && stack.getItem() instanceof GiftItem;
+        for (int i = 0; i < GIFT_SLOTS; i++) {
+            ItemStack stack = this.giftContainer.getItem(i);
+            if (!stack.isEmpty() && stack.getItem() instanceof GiftItem) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public String getTargetName() {
@@ -104,8 +113,7 @@ public class GiveGiftMenu extends AbstractContainerMenu {
         if (this.giftSent || !(player instanceof ServerPlayer sender)) {
             return false;
         }
-        ItemStack stack = this.giftContainer.getItem(0);
-        if (stack.isEmpty() || !(stack.getItem() instanceof GiftItem)) {
+        if (!hasGift()) {
             return false;
         }
 
@@ -128,12 +136,23 @@ public class GiveGiftMenu extends AbstractContainerMenu {
             return false;
         }
 
-        ItemStack giftToSend = this.giftContainer.removeItem(0, 1);
+        List<ItemStack> giftsToSend = new ArrayList<>();
+        for (int i = 0; i < GIFT_SLOTS; i++) {
+            ItemStack slotItem = this.giftContainer.getItem(i);
+            if (!slotItem.isEmpty() && slotItem.getItem() instanceof GiftItem) {
+                giftsToSend.add(this.giftContainer.removeItem(i, 1));
+            }
+        }
+        if (giftsToSend.isEmpty()) {
+            return false;
+        }
         this.giftSent = true;
 
         if (targetPlayer != null) {
-            if (!targetPlayer.addItem(giftToSend)) {
-                targetPlayer.drop(giftToSend, false);
+            for (ItemStack giftToSend : giftsToSend) {
+                if (!targetPlayer.addItem(giftToSend)) {
+                    targetPlayer.drop(giftToSend, false);
+                }
             }
             targetPlayer.inventoryMenu.broadcastChanges();
             targetPlayer.sendSystemMessage(
@@ -184,15 +203,15 @@ public class GiveGiftMenu extends AbstractContainerMenu {
         ItemStack slotStack = slot.getItem();
         ItemStack copy = slotStack.copy();
 
-        if (index == GIFT_SLOT) {
-            if (!this.moveItemStackTo(slotStack, 1, this.slots.size(), true)) {
+        if (index < GIFT_SLOTS) {
+            if (!this.moveItemStackTo(slotStack, GIFT_SLOTS, this.slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
         } else {
             if (!(slotStack.getItem() instanceof GiftItem)) {
                 return ItemStack.EMPTY;
             }
-            if (!this.moveItemStackTo(slotStack, 0, 1, false)) {
+            if (!this.moveItemStackTo(slotStack, 0, GIFT_SLOTS, false)) {
                 return ItemStack.EMPTY;
             }
         }

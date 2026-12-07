@@ -91,8 +91,8 @@ public class GiveGiftScreen extends AbstractContainerScreen<GiveGiftMenu> {
             int sx = x + slot.x - 1;
             int sy = y + slot.y - 1;
             drawVanillaSlot(guiGraphics, sx, sy);
-            if (slot.index == GiveGiftMenu.GIFT_SLOT) {
-                // Subtle warm tint to highlight the gift placement slot
+            if (slot.index < GiveGiftMenu.GIFT_SLOTS) {
+                // Subtle warm tint to highlight the gift placement slots
                 guiGraphics.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0x26E53935);
             }
         }
