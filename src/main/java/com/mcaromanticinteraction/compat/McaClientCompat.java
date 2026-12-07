@@ -91,7 +91,7 @@ public final class McaClientCompat {
         if (!(stack.getItem() instanceof BabyItem)) {
             return;
         }
-        CompoundTag babyTag = stack.getTag();
+        CompoundTag babyTag = BabyItem.getBabyNbt(stack);
         if (babyTag == null) {
             return;
         }

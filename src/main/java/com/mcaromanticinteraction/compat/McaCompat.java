@@ -273,7 +273,7 @@ public final class McaCompat {
         String fatherLabel = senderIsFemale ? fakeLabel : formatParentLabel(sender);
 
         ItemStack baby = createBabyItem(sender, sender, chosenGender, sender.getRandom().nextLong());
-        CompoundTag babyTag = baby.getOrCreateTag();
+        CompoundTag babyTag = BabyItem.getBabyNbt(baby);
         babyTag.putUUID("mother", mother.getUUID());
         babyTag.putUUID("father", father.getUUID());
         babyTag.putString("motherName", motherLabel);
@@ -1015,7 +1015,7 @@ public final class McaCompat {
         ensureFamilyNodeName(tree.getOrCreate(parentA), parentA);
         ensureFamilyNodeName(tree.getOrCreate(parentB), parentB);
         ItemStack baby = createBabyItem(parentA, parentB, chosenGender, receiver.getRandom().nextLong());
-        CompoundTag babyTag = baby.getOrCreateTag();
+        CompoundTag babyTag = BabyItem.getBabyNbt(baby);
         babyTag.putUUID("mother", parentA.getUUID());
         babyTag.putUUID("father", parentB.getUUID());
         babyTag.putString("motherName", formatParentLabel(parentA));
@@ -1081,13 +1081,12 @@ public final class McaCompat {
 
         CompoundTag nbt = new CompoundTag();
         child.save(nbt);
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.put("baby", nbt);
-        tag.putInt("age", 0);
-        tag.putUUID("mother", parentA.getUUID());
-        tag.putUUID("father", parentB.getUUID());
-        tag.putString("motherName", parentA.getName().getString());
-        tag.putString("fatherName", parentB.getName().getString());
+        CompoundTag babyNbt = BabyItem.getBabyNbt(stack);
+        babyNbt.put("child", nbt);
+        babyNbt.putUUID("mother", parentA.getUUID());
+        babyNbt.putUUID("father", parentB.getUUID());
+        babyNbt.putString("motherName", parentA.getName().getString());
+        babyNbt.putString("fatherName", parentB.getName().getString());
         FamilyTree tree = FamilyTree.get(parentA.serverLevel());
         ensureFamilyNodeName(tree.getOrCreate(parentA), parentA);
         ensureFamilyNodeName(tree.getOrCreate(parentB), parentB);
