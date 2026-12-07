@@ -319,9 +319,6 @@ public class InteractionTest {
             result.append(Component.literal("[" + initial + "] ").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         result.append(baseName);
-        if (!surname.isEmpty()) {
-            result.append(Component.literal(" " + surname).withStyle(ChatFormatting.LIGHT_PURPLE));
-        }
         return result;
     }
 

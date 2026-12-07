@@ -1245,6 +1245,11 @@ public final class McaCompat {
             return "";
         }
 
+        String surname = BabyCooldownData.getSurname(player.server, player.getUUID()).trim();
+        if (!surname.isEmpty()) {
+            return surname.substring(0, 1).toUpperCase(Locale.ROOT);
+        }
+
         String partnerName = data.getPartnerUUID()
                 .map(uuid -> player.server.getPlayerList().getPlayer(uuid))
                 .map(ServerPlayer::getScoreboardName)
