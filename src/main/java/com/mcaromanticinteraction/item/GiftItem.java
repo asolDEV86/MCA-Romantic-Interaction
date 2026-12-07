@@ -78,6 +78,7 @@ public class GiftItem extends Item {
                     player.drop(giftPart, false);
                 }
             }
+            player.inventoryMenu.broadcastChanges();
 
             level.playSound(
                     null,
@@ -107,7 +108,8 @@ public class GiftItem extends Item {
                         true
                 );
             }
-            return InteractionResultHolder.consume(stack);
+            // Return the current stack in hand (which may now hold the first gift item) so ServerPlayerGameMode#useItem does not overwrite it with empty.
+            return InteractionResultHolder.consume(player.getItemInHand(hand));
         }
 
         if (player instanceof ServerPlayer serverPlayer) {

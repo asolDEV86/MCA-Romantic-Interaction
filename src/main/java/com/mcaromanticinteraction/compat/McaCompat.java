@@ -137,6 +137,10 @@ public final class McaCompat {
         return hasInventoryItem(player, stack -> stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG));
     }
 
+    public static ItemStack createWeddingRingIcon() {
+        return new ItemStack(ItemsMCA.WEDDING_RING);
+    }
+
     public static boolean hasBouquet(ServerPlayer player) {
         return hasInventoryItem(player, stack -> stack.is(ItemsMCA.BOUQUET));
     }

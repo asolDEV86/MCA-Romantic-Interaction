@@ -9,6 +9,7 @@
  */
 package com.mcaromanticinteraction;
 
+import com.mcaromanticinteraction.compat.McaCompat;
 import com.mcaromanticinteraction.item.GiftItem;
 import com.mcaromanticinteraction.menu.GiftMenu;
 import com.mojang.serialization.Codec;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -50,7 +52,9 @@ public final class ModRegistry {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> GIFT_TAB =
             CREATIVE_MODE_TABS.register("gift_tab", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.mcaromanticinteraction.gift_tab"))
-                    .icon(() -> new ItemStack(GIFT.get()))
+                    .icon(() -> ModList.get().isLoaded("mca")
+                            ? McaCompat.createWeddingRingIcon()
+                            : new ItemStack(GIFT.get()))
                     .displayItems((parameters, output) -> output.accept(GIFT.get()))
                     .build());
 

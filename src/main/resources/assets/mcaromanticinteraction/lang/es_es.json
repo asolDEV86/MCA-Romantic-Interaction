@@ -147,5 +147,5 @@
   "message.mcaromanticinteraction.gift.empty_seal": "Mete al menos un objeto antes de sellar el regalo.",
   "message.mcaromanticinteraction.gift.sealed": "Regalo sellado. Ya puedes dárselo a otro jugador.",
   "message.mcaromanticinteraction.gift.opened": "¡Abriste el regalo!",
-  "itemGroup.mcaromanticinteraction.gift_tab": "Regalos"
+  "itemGroup.mcaromanticinteraction.gift_tab": "Romantic Interaction"
 }
