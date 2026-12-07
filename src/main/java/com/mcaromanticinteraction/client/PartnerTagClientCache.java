@@ -20,12 +20,15 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 @EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
 public final class PartnerTagClientCache {
     private static final Map<UUID, String> INITIALS = new ConcurrentHashMap<>();
+    private static final Map<UUID, String> SURNAMES = new ConcurrentHashMap<>();
 
     private PartnerTagClientCache() {}
 
     public static void handlePayload(PartnerTagsPayload payload) {
         INITIALS.clear();
         INITIALS.putAll(payload.initials());
+        SURNAMES.clear();
+        SURNAMES.putAll(payload.surnames());
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
@@ -39,8 +42,13 @@ public final class PartnerTagClientCache {
         return INITIALS.getOrDefault(playerUuid, "");
     }
 
+    public static String getSurname(UUID playerUuid) {
+        return SURNAMES.getOrDefault(playerUuid, "");
+    }
+
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         INITIALS.clear();
+        SURNAMES.clear();
     }
 }

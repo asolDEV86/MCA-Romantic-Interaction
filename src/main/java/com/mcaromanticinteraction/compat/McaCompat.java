@@ -15,6 +15,7 @@ import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.network.DivorceOfferPayload;
 import com.mcaromanticinteraction.network.DivorcePaymentPayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
+import com.mcaromanticinteraction.network.MarriageSurnamePromptPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload.RequestType;
 import com.mcaromanticinteraction.network.PartnerTagsPayload;
@@ -83,8 +84,11 @@ public final class McaCompat {
     private static final Map<UUID, PendingDivorcePayment> PENDING_DIVORCE_PAYMENTS = new HashMap<>();
     // Players who just divorced and are awaiting their signature submission.
     private static final Set<UUID> PENDING_SIGNED_PAPERS = new HashSet<>();
-    // Last partner-initial map sent to clients, used to avoid redundant syncs.
+    // Maps proposer UUID -> spouse UUID awaiting optional shared family surname choice.
+    private static final Map<UUID, UUID> PENDING_SURNAME_CHOICE = new HashMap<>();
+    // Last partner-initial and surname maps sent to clients, used to avoid redundant syncs.
     private static final Map<UUID, String> LAST_SYNCED_INITIALS = new HashMap<>();
+    private static final Map<UUID, String> LAST_SYNCED_SURNAMES = new HashMap<>();
 
     private McaCompat() {}
 
@@ -670,6 +674,9 @@ public final class McaCompat {
         PlayerSaveData.get(spouse).endRelationShip(RelationshipState.SINGLE);
         BabyCooldownData.clearDating(initiator.server, initiator.getUUID(), spouse.getUUID());
         BabyCooldownData.clearRelationshipPoints(initiator.server, initiator.getUUID(), spouse.getUUID());
+        BabyCooldownData.clearCoupleSurname(initiator.server, initiator.getUUID(), spouse.getUUID());
+        PENDING_SURNAME_CHOICE.remove(initiator.getUUID());
+        PENDING_SURNAME_CHOICE.remove(spouse.getUUID());
         syncPartnerTagsIfNeeded(initiator.server, true);
 
         if (paidDiamonds > 0) {
@@ -981,7 +988,52 @@ public final class McaCompat {
             );
             playWorldSound(proposer, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.0f);
             syncPartnerTagsIfNeeded(proposer.server, true);
+            PENDING_SURNAME_CHOICE.put(proposer.getUUID(), responder.getUUID());
+            PacketDistributor.sendToPlayer(
+                    proposer,
+                    new MarriageSurnamePromptPayload(responder.getUUID(), getResolvedName(responder))
+            );
         }
+    }
+
+    public static void applyMarriageSurname(ServerPlayer sender, UUID spouseUuid, String rawSurname) {
+        UUID expectedSpouse = PENDING_SURNAME_CHOICE.remove(sender.getUUID());
+        if (expectedSpouse == null || !expectedSpouse.equals(spouseUuid) || !areMarriedToEntity(sender, spouseUuid)) {
+            return;
+        }
+        String sanitized = rawSurname == null ? "" : rawSurname.trim().replaceAll("\\s+", " ");
+        if (sanitized.isEmpty()) {
+            return;
+        }
+        if (sanitized.length() > 20) {
+            sanitized = sanitized.substring(0, 20);
+        }
+        BabyCooldownData.setCoupleSurname(sender.server, sender.getUUID(), spouseUuid, sanitized);
+        syncPartnerTagsIfNeeded(sender.server, true);
+
+        ServerPlayer spouse = sender.server.getPlayerList().getPlayer(spouseUuid);
+        Component spouseDisplay = spouse != null
+                ? spouse.getDisplayName()
+                : Component.literal(getPartnerDisplayName(sender, spouseUuid));
+        Component msg = Component.translatable(
+                "message.mcaromanticinteraction.mca.surname_chosen",
+                sender.getDisplayName(),
+                spouseDisplay,
+                sanitized
+        ).withStyle(ChatFormatting.GOLD);
+        sendMessageIfReal(sender, msg);
+        if (spouse != null) {
+            sendMessageIfReal(spouse, msg);
+        }
+    }
+
+    private static String getPartnerDisplayName(ServerPlayer reference, UUID partnerUuid) {
+        Entity entity = reference.serverLevel().getEntity(partnerUuid);
+        return entity != null ? entity.getName().getString() : "Partner";
+    }
+
+    public static String getSurname(ServerPlayer player) {
+        return BabyCooldownData.getSurname(player.server, player.getUUID());
     }
 
     private static void inscribeMarriageRing(ServerPlayer player, String nameA, String nameB) {
@@ -1251,27 +1303,37 @@ public final class McaCompat {
 
     public static void sendPartnerTagsTo(ServerPlayer player) {
         syncPartnerTagsIfNeeded(player.server, false);
-        PacketDistributor.sendToPlayer(player, new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS)));
+        PacketDistributor.sendToPlayer(
+                player,
+                new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS), new HashMap<>(LAST_SYNCED_SURNAMES))
+        );
         player.refreshDisplayName();
         player.refreshTabListName();
     }
 
     public static void syncPartnerTagsIfNeeded(MinecraftServer server, boolean forceSendToAll) {
         Map<UUID, String> current = new HashMap<>();
+        Map<UUID, String> currentSurnames = new HashMap<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             String initial = getPartnerInitial(player);
             if (!initial.isEmpty()) {
                 current.put(player.getUUID(), initial);
             }
+            String surname = getSurname(player);
+            if (!surname.isEmpty()) {
+                currentSurnames.put(player.getUUID(), surname);
+            }
         }
 
-        if (!forceSendToAll && current.equals(LAST_SYNCED_INITIALS)) {
+        if (!forceSendToAll && current.equals(LAST_SYNCED_INITIALS) && currentSurnames.equals(LAST_SYNCED_SURNAMES)) {
             return;
         }
 
         LAST_SYNCED_INITIALS.clear();
         LAST_SYNCED_INITIALS.putAll(current);
-        PacketDistributor.sendToAllPlayers(new PartnerTagsPayload(current));
+        LAST_SYNCED_SURNAMES.clear();
+        LAST_SYNCED_SURNAMES.putAll(currentSurnames);
+        PacketDistributor.sendToAllPlayers(new PartnerTagsPayload(current, currentSurnames));
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             player.refreshDisplayName();
             player.refreshTabListName();

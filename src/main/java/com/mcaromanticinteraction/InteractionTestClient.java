@@ -5,6 +5,7 @@ import com.mcaromanticinteraction.client.DivorceDemandScreen;
 import com.mcaromanticinteraction.client.DivorcePaymentScreen;
 import com.mcaromanticinteraction.client.DivorceSignatureScreen;
 import com.mcaromanticinteraction.client.HoldInteractHandler;
+import com.mcaromanticinteraction.client.MarriageSurnameScreen;
 import com.mcaromanticinteraction.client.PartnerRequestScreen;
 import com.mcaromanticinteraction.client.PartnerTagClientCache;
 import com.mcaromanticinteraction.client.PlayerInteractionScreen;
@@ -34,6 +35,7 @@ public class InteractionTestClient {
         InteractionTest.setDivorcePaymentHandler(DivorcePaymentScreen::open);
         InteractionTest.setDivorceSignatureHandler(DivorceSignatureScreen::open);
         InteractionTest.setPartnerTagsHandler(PartnerTagClientCache::handlePayload);
+        InteractionTest.setMarriageSurnamePromptHandler(MarriageSurnameScreen::open);
         InteractionTest.setCloseInteractionMenuHandler(() -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen instanceof PlayerInteractionScreen || mc.screen instanceof AdoptGenderScreen) {
@@ -41,6 +43,7 @@ public class InteractionTestClient {
             }
         });
         InteractionTest.setClientPartnerInitialLookup(PartnerTagClientCache::getInitial);
+        InteractionTest.setClientSurnameLookup(PartnerTagClientCache::getSurname);
         modEventBus.addListener(this::registerGuiLayers);
         if (ModList.get().isLoaded("mca")) {
             NeoForge.EVENT_BUS.addListener(McaClientCompat::onItemTooltip);

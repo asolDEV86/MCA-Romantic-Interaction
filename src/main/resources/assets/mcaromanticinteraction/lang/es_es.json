@@ -115,5 +115,11 @@
   "screen.mcaromanticinteraction.progression.rank_2": "Enamorados",
   "screen.mcaromanticinteraction.progression.rank_3": "Almas Gemelas",
   "screen.mcaromanticinteraction.progression.rank_4": "Amor Eterno",
-  "screen.mcaromanticinteraction.progression.rank_5": "Vínculo Máximo"
+  "screen.mcaromanticinteraction.progression.rank_5": "Vínculo Máximo",
+  "screen.mcaromanticinteraction.surname.title": "Apellido familiar",
+  "screen.mcaromanticinteraction.surname.subtitle": "Elige un apellido compartido con %s",
+  "screen.mcaromanticinteraction.surname.hint": "Ej: García",
+  "screen.mcaromanticinteraction.surname.confirm": "Confirmar",
+  "screen.mcaromanticinteraction.surname.skip": "Omitir",
+  "message.mcaromanticinteraction.mca.surname_chosen": "¡%s y %s ahora comparten el apellido %s!"
 }

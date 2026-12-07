@@ -18,6 +18,8 @@ import com.mcaromanticinteraction.network.DivorcePaymentResponsePayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
 import com.mcaromanticinteraction.network.DivorceSignatureSubmitPayload;
 import com.mcaromanticinteraction.network.EndPlayerInteractionPayload;
+import com.mcaromanticinteraction.network.MarriageSurnamePromptPayload;
+import com.mcaromanticinteraction.network.MarriageSurnameSubmitPayload;
 import com.mcaromanticinteraction.network.OpenPlayerMenuPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestResponsePayload;
@@ -77,8 +79,10 @@ public class InteractionTest {
     private static Consumer<DivorcePaymentPayload> divorcePaymentHandler = payload -> {};
     private static Consumer<DivorceSignaturePayload> divorceSignatureHandler = payload -> {};
     private static Consumer<PartnerTagsPayload> partnerTagsHandler = payload -> {};
+    private static Consumer<MarriageSurnamePromptPayload> marriageSurnamePromptHandler = payload -> {};
     private static Runnable closeInteractionMenuHandler = () -> {};
     private static Function<UUID, String> clientPartnerInitialLookup = uuid -> "";
+    private static Function<UUID, String> clientSurnameLookup = uuid -> "";
 
     public static final double MAX_INTERACT_DISTANCE_SQR = 64.0;
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_INITIATOR = new HashMap<>();
@@ -142,6 +146,18 @@ public class InteractionTest {
         clientPartnerInitialLookup = lookup;
     }
 
+    public static void setClientSurnameLookup(Function<UUID, String> lookup) {
+        clientSurnameLookup = lookup;
+    }
+
+    public static void setMarriageSurnamePromptHandler(Consumer<MarriageSurnamePromptPayload> handler) {
+        marriageSurnamePromptHandler = handler;
+    }
+
+    public static void handleMarriageSurnamePromptClient(MarriageSurnamePromptPayload payload) {
+        marriageSurnamePromptHandler.accept(payload);
+    }
+
     public static void setCloseInteractionMenuHandler(Runnable handler) {
         closeInteractionMenuHandler = handler;
     }
@@ -187,6 +203,11 @@ public class InteractionTest {
                 EndPlayerInteractionPayload.STREAM_CODEC,
                 EndPlayerInteractionPayload::handleOnServer
         );
+        registrar.playToServer(
+                MarriageSurnameSubmitPayload.TYPE,
+                MarriageSurnameSubmitPayload.STREAM_CODEC,
+                MarriageSurnameSubmitPayload::handleOnServer
+        );
         registrar.playToClient(
                 CloseInteractionMenuPayload.TYPE,
                 CloseInteractionMenuPayload.STREAM_CODEC,
@@ -222,6 +243,11 @@ public class InteractionTest {
                 PartnerTagsPayload.STREAM_CODEC,
                 PartnerTagsPayload::handleOnClient
         );
+        registrar.playToClient(
+                MarriageSurnamePromptPayload.TYPE,
+                MarriageSurnamePromptPayload.STREAM_CODEC,
+                MarriageSurnamePromptPayload::handleOnClient
+        );
     }
 
     @SubscribeEvent
@@ -245,17 +271,19 @@ public class InteractionTest {
     @SubscribeEvent
     public void onNameFormat(PlayerEvent.NameFormat event) {
         String initial = resolvePartnerInitial(event.getEntity());
-        if (!initial.isEmpty()) {
-            event.setDisplayname(formatNameWithInitial(event.getDisplayname(), initial));
+        String surname = resolveSurname(event.getEntity());
+        if (!initial.isEmpty() || !surname.isEmpty()) {
+            event.setDisplayname(formatNameWithInitialAndSurname(event.getDisplayname(), initial, surname));
         }
     }
 
     @SubscribeEvent
     public void onTabListNameFormat(PlayerEvent.TabListNameFormat event) {
         String initial = resolvePartnerInitial(event.getEntity());
-        if (!initial.isEmpty()) {
+        String surname = resolveSurname(event.getEntity());
+        if (!initial.isEmpty() || !surname.isEmpty()) {
             Component base = event.getDisplayName() != null ? event.getDisplayName() : event.getEntity().getName();
-            event.setDisplayName(formatNameWithInitial(base, initial));
+            event.setDisplayName(formatNameWithInitialAndSurname(base, initial, surname));
         }
     }
 
@@ -272,10 +300,29 @@ public class InteractionTest {
         return "";
     }
 
-    private static Component formatNameWithInitial(Component baseName, String initial) {
-        return Component.empty()
-                .append(Component.literal("[" + initial + "] ").withStyle(ChatFormatting.LIGHT_PURPLE))
-                .append(baseName);
+    private static String resolveSurname(Player player) {
+        if (!ModList.get().isLoaded("mca")) {
+            return "";
+        }
+        if (player.level().isClientSide()) {
+            return clientSurnameLookup.apply(player.getUUID());
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            return McaCompat.getSurname(serverPlayer);
+        }
+        return "";
+    }
+
+    private static Component formatNameWithInitialAndSurname(Component baseName, String initial, String surname) {
+        var result = Component.empty();
+        if (!initial.isEmpty()) {
+            result.append(Component.literal("[" + initial + "] ").withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        result.append(baseName);
+        if (!surname.isEmpty()) {
+            result.append(Component.literal(" " + surname).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        return result;
     }
 
     @SubscribeEvent

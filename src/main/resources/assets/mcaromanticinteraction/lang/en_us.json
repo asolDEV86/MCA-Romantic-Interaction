@@ -123,5 +123,11 @@
   "screen.mcaromanticinteraction.progression.rank_2": "In Love",
   "screen.mcaromanticinteraction.progression.rank_3": "Soulmates",
   "screen.mcaromanticinteraction.progression.rank_4": "Eternal Love",
-  "screen.mcaromanticinteraction.progression.rank_5": "Max Bond"
+  "screen.mcaromanticinteraction.progression.rank_5": "Max Bond",
+  "screen.mcaromanticinteraction.surname.title": "Family Surname",
+  "screen.mcaromanticinteraction.surname.subtitle": "Choose a shared surname with %s",
+  "screen.mcaromanticinteraction.surname.hint": "e.g. Smith",
+  "screen.mcaromanticinteraction.surname.confirm": "Confirm",
+  "screen.mcaromanticinteraction.surname.skip": "Skip",
+  "message.mcaromanticinteraction.mca.surname_chosen": "%s and %s now share the surname %s!"
 }
