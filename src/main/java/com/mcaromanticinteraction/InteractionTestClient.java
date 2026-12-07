@@ -20,8 +20,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
@@ -30,10 +28,6 @@ import net.neoforged.neoforge.common.NeoForge;
 @EventBusSubscriber(modid = InteractionTest.MODID, value = Dist.CLIENT)
 public class InteractionTestClient {
     public InteractionTestClient(ModContainer container, IEventBus modEventBus) {
-        // Allows NeoForge to create a config screen for this mod's configs.
-        // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
-        // Do not forget to add translations for your config options to the en_us.json file.
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         InteractionTest.setOpenPlayerMenuHandler(PlayerInteractionScreen::open);
         InteractionTest.setPartnerRequestHandler(PartnerRequestScreen::open);
         InteractionTest.setDivorceOfferHandler(DivorceDemandScreen::open);

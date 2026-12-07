@@ -49,7 +49,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -88,7 +87,6 @@ public class InteractionTest {
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(new CelebrationManager());
         modEventBus.addListener(this::registerPayloads);
-        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
     }
 
     public static void setOpenPlayerMenuHandler(Consumer<OpenPlayerMenuPayload> handler) {
