@@ -155,5 +155,11 @@
   "message.mcaromanticinteraction.gift.empty_seal": "Put at least one item inside before sealing the gift.",
   "message.mcaromanticinteraction.gift.sealed": "Gift sealed! You can now give it to another player.",
   "message.mcaromanticinteraction.gift.opened": "You opened the gift!",
-  "itemGroup.mcaromanticinteraction.gift_tab": "Romantic Interaction"
+  "itemGroup.mcaromanticinteraction.gift_tab": "Romantic Interaction",
+  "screen.mcaromanticinteraction.option.give_gift": "Give Gift",
+  "screen.mcaromanticinteraction.give_gift.title": "Give Gift to %s",
+  "screen.mcaromanticinteraction.give_gift.send": "Give Gift",
+  "message.mcaromanticinteraction.gift.target_too_far": "The player is too far away to receive the gift.",
+  "message.mcaromanticinteraction.mca.give_gift_sender": "You gave a gift to %s ♥",
+  "message.mcaromanticinteraction.mca.give_gift_target": "%s gave you a gift ♥"
 }

@@ -14,19 +14,16 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Submenu under "Interactuar" containing couple interactions like Kiss and Gift Diamond.
+ * Submenu under "Interactuar" containing couple interactions like Kiss and Give Gift.
  */
 public class CoupleInteractScreen extends Screen {
     private static final int BUTTON_WIDTH = Button.DEFAULT_WIDTH;
     private static final int BUTTON_HEIGHT = Button.DEFAULT_HEIGHT;
     private static final int NORMAL_STEP = 26;
     private static final int DISABLED_STEP = 36;
-    private static final int RING_BOX_GAP = 6;
     private static final float REASON_SCALE = 0.75f;
     private static final int COLOR_REASON = 0xFFB8B8B8;
 
@@ -36,8 +33,8 @@ public class CoupleInteractScreen extends Screen {
 
     private static final Component KISS_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.kiss");
-    private static final Component GIFT_DIAMOND_LABEL =
-            Component.translatable("screen.mcaromanticinteraction.option.gift_diamond");
+    private static final Component GIVE_GIFT_LABEL =
+            Component.translatable("screen.mcaromanticinteraction.option.give_gift");
     private static final Component BACK_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.back");
 
@@ -45,11 +42,7 @@ public class CoupleInteractScreen extends Screen {
     private final UUID targetUuid;
     private final String targetName;
     private final int kissCooldownSeconds;
-    private final boolean selfHasDiamond;
-    private final ItemStack diamondStack = new ItemStack(Items.DIAMOND);
     private final List<PlacedReason> placedReasons = new ArrayList<>();
-    private int giftButtonRightX = -1;
-    private int giftButtonY = -1;
     private boolean interactionEnded = false;
     private boolean returningToParent = false;
 
@@ -65,15 +58,12 @@ public class CoupleInteractScreen extends Screen {
         this.targetUuid = targetUuid;
         this.targetName = targetName;
         this.kissCooldownSeconds = kissCooldownSeconds;
-        this.selfHasDiamond = selfHasDiamond;
     }
 
     @Override
     protected void init() {
         super.init();
         this.placedReasons.clear();
-        this.giftButtonRightX = -1;
-        this.giftButtonY = -1;
 
         List<OptionEntry> options = new ArrayList<>();
         boolean kissEnabled = this.kissCooldownSeconds == 0;
@@ -90,14 +80,11 @@ public class CoupleInteractScreen extends Screen {
                 kissReason
         ));
 
-        Component giftReason = this.selfHasDiamond
-                ? null
-                : Component.translatable("screen.mcaromanticinteraction.reason.need_diamond");
         options.add(new OptionEntry(
-                GIFT_DIAMOND_LABEL,
+                GIVE_GIFT_LABEL,
                 () -> selectOption(Action.MCA_GIFT_DIAMOND),
-                this.selfHasDiamond,
-                giftReason
+                true,
+                null
         ));
 
         options.add(new OptionEntry(
@@ -125,10 +112,6 @@ public class CoupleInteractScreen extends Screen {
             ).bounds(buttonX, currentY, BUTTON_WIDTH, BUTTON_HEIGHT).build();
             button.active = entry.enabled();
             this.addRenderableWidget(button);
-            if (entry.label() == GIFT_DIAMOND_LABEL) {
-                this.giftButtonRightX = buttonX + BUTTON_WIDTH;
-                this.giftButtonY = currentY;
-            }
             if (entry.disabledReason() != null) {
                 this.placedReasons.add(new PlacedReason(entry.disabledReason(), currentY + BUTTON_HEIGHT + 3));
                 currentY += DISABLED_STEP;
@@ -189,18 +172,6 @@ public class CoupleInteractScreen extends Screen {
             guiGraphics.pose().scale(REASON_SCALE, REASON_SCALE, 1.0f);
             guiGraphics.drawCenteredString(this.font, reason.text(), 0, 0, COLOR_REASON);
             guiGraphics.pose().popPose();
-        }
-
-        if (this.giftButtonRightX >= 0) {
-            int boxX = this.giftButtonRightX + RING_BOX_GAP;
-            int boxY = this.giftButtonY;
-            PlayerInteractionScreen.renderItemStatusBox(guiGraphics, boxX, boxY, this.diamondStack, this.selfHasDiamond);
-            if (mouseX >= boxX && mouseX < boxX + 20 && mouseY >= boxY && mouseY < boxY + 20) {
-                String key = this.selfHasDiamond
-                        ? "screen.mcaromanticinteraction.gift.diamond_ok"
-                        : "screen.mcaromanticinteraction.gift.diamond_missing";
-                guiGraphics.renderTooltip(this.font, Component.translatable(key), mouseX, mouseY);
-            }
         }
     }
 }

@@ -7,6 +7,7 @@ import com.mcaromanticinteraction.client.DivorceDemandScreen;
 import com.mcaromanticinteraction.client.DivorcePaymentScreen;
 import com.mcaromanticinteraction.client.DivorceSignatureScreen;
 import com.mcaromanticinteraction.client.GiftScreen;
+import com.mcaromanticinteraction.client.GiveGiftScreen;
 import com.mcaromanticinteraction.client.HoldInteractHandler;
 import com.mcaromanticinteraction.client.MarriageSurnameConfirmScreen;
 import com.mcaromanticinteraction.client.MarriageSurnameScreen;
@@ -67,6 +68,7 @@ public class InteractionTestClient {
 
     private void registerMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModRegistry.GIFT_MENU.get(), GiftScreen::new);
+        event.register(ModRegistry.GIVE_GIFT_MENU.get(), GiveGiftScreen::new);
     }
 
     @SubscribeEvent

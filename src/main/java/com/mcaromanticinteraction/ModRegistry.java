@@ -12,6 +12,7 @@ package com.mcaromanticinteraction;
 import com.mcaromanticinteraction.compat.McaCompat;
 import com.mcaromanticinteraction.item.GiftItem;
 import com.mcaromanticinteraction.menu.GiftMenu;
+import com.mcaromanticinteraction.menu.GiveGiftMenu;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -48,6 +49,9 @@ public final class ModRegistry {
 
     public static final DeferredHolder<MenuType<?>, MenuType<GiftMenu>> GIFT_MENU =
             MENUS.register("gift_menu", () -> IMenuTypeExtension.create(GiftMenu::fromNetwork));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<GiveGiftMenu>> GIVE_GIFT_MENU =
+            MENUS.register("give_gift_menu", () -> IMenuTypeExtension.create(GiveGiftMenu::fromNetwork));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> GIFT_TAB =
             CREATIVE_MODE_TABS.register("gift_tab", () -> CreativeModeTab.builder()

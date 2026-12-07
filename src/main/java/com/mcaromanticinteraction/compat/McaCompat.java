@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 import com.mcaromanticinteraction.BabyCooldownData;
 import com.mcaromanticinteraction.CelebrationManager;
 import com.mcaromanticinteraction.InteractionTest;
+import com.mcaromanticinteraction.menu.GiveGiftMenu;
 import com.mcaromanticinteraction.network.DivorceOfferPayload;
 import com.mcaromanticinteraction.network.DivorcePaymentPayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
@@ -441,42 +442,22 @@ public final class McaCompat {
         if (!areCoupled(sender, target.getUUID())) {
             return;
         }
-        if (!hasDiamond(sender)) {
-            sender.sendSystemMessage(
-                    Component.translatable("message.mcaromanticinteraction.mca.need_diamond")
-                            .withStyle(ChatFormatting.RED));
-            return;
-        }
-
-        ContainerHelper.clearOrCountMatchingItems(sender.getInventory(), stack -> stack.is(Items.DIAMOND), 1, false);
-        sender.inventoryMenu.broadcastChanges();
-
-        if (!(target instanceof FakePlayer)) {
-            ItemStack gift = new ItemStack(Items.DIAMOND, 1);
-            if (!target.addItem(gift)) {
-                target.drop(gift, false);
-            }
-            target.inventoryMenu.broadcastChanges();
-        }
-
-        if (visualTarget != null) {
-            spawnKissHearts(visualTarget);
-        }
-        playWorldSound(sender, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.3f);
-        playWorldSound(sender, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
-
         String targetLabel = target instanceof FakePlayer
                 ? visualTarget.getName().getString()
                 : getResolvedName(target);
-        sendMessageIfReal(
-                sender,
-                Component.translatable("message.mcaromanticinteraction.mca.gift_diamond_sender", targetLabel)
-                        .withStyle(ChatFormatting.AQUA)
-        );
-        sendMessageIfReal(
-                target,
-                Component.translatable("message.mcaromanticinteraction.mca.gift_diamond_target", sender.getDisplayName())
-                        .withStyle(ChatFormatting.AQUA)
+        int visualTargetId = visualTarget != null ? visualTarget.getId() : target.getId();
+        UUID targetUuid = target.getUUID();
+        sender.openMenu(
+                new net.minecraft.world.SimpleMenuProvider(
+                        (containerId, playerInventory, p) ->
+                                new GiveGiftMenu(containerId, playerInventory, targetUuid, targetLabel, visualTargetId),
+                        Component.translatable("screen.mcaromanticinteraction.give_gift.title", targetLabel)
+                ),
+                buf -> {
+                    buf.writeUUID(targetUuid);
+                    buf.writeUtf(targetLabel);
+                    buf.writeVarInt(visualTargetId);
+                }
         );
     }
 
@@ -561,7 +542,7 @@ public final class McaCompat {
         sendMessageIfReal(spouse, msg);
     }
 
-    private static void spawnKissHearts(Entity target) {
+    public static void spawnKissHearts(Entity target) {
         if (!(target.level() instanceof ServerLevel level)) {
             return;
         }
