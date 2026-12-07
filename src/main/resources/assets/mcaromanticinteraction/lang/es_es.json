@@ -134,5 +134,9 @@
   "screen.mcaromanticinteraction.break_up.confirm": "Terminar",
   "screen.mcaromanticinteraction.break_up.cancel": "Cancelar",
   "message.mcaromanticinteraction.mca.break_up_sender": "Terminaste tu relación con %s. Se perdió el progreso de vínculo.",
-  "message.mcaromanticinteraction.mca.break_up_target": "%s terminó la relación contigo. Se perdió el progreso de vínculo."
+  "message.mcaromanticinteraction.mca.break_up_target": "%s terminó la relación contigo. Se perdió el progreso de vínculo.",
+  "screen.mcaromanticinteraction.reason.need_bond_engage": "Necesitan 30/100 de vínculo para comprometerse",
+  "screen.mcaromanticinteraction.reason.need_bond_marry": "Necesitan 70/100 de vínculo para casarse",
+  "message.mcaromanticinteraction.mca.need_bond_engage": "Necesitan al menos %s/100 de vínculo para comprometerse.",
+  "message.mcaromanticinteraction.mca.need_bond_marry": "Necesitan al menos %s/100 de vínculo para casarse."
 }

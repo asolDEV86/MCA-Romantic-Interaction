@@ -480,6 +480,12 @@ public class PlayerInteractionScreen extends Screen {
             guiGraphics.fill(barX, barY, barX + fillWidth, barY + barHeight, fillColor);
             guiGraphics.fill(barX, barY, barX + fillWidth, barY + 2, highlightColor);
         }
+
+        // Phase separators: 30% (Engage) and 70% (Marry)
+        int engageSepX = barX + Math.round(barWidth * 0.30f);
+        int marrySepX = barX + Math.round(barWidth * 0.70f);
+        guiGraphics.fill(engageSepX, barY - 2, engageSepX + 1, barY + barHeight + 2, 0xFFFFE699);
+        guiGraphics.fill(marrySepX, barY - 2, marrySepX + 1, barY + barHeight + 2, 0xFFFFE699);
     }
 
     private void renderEngageRingIndicator(GuiGraphics guiGraphics, int mouseX, int mouseY) {

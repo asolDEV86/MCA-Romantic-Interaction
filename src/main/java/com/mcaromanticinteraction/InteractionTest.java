@@ -605,17 +605,26 @@ public class InteractionTest {
             }
         }
 
+        int relationshipPoints = BabyCooldownData.getRelationshipPoints(
+                serverPlayer.server,
+                serverPlayer.getUUID(),
+                target.getUUID()
+        );
+
         boolean showEngage = mcaLoaded && datingTogether && !engagedTogether && !marriedTogether;
         boolean selfHasEngagementRing = mcaLoaded && McaCompat.hasEngagementRing(serverPlayer);
         boolean targetHasEngagementRing = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasEngagementRing(targetPlayer));
-        boolean engageEnabled = showEngage && !senderMarried && !targetMarried && selfHasEngagementRing && targetHasEngagementRing;
+        boolean engageHasBond = relationshipPoints >= BabyCooldownData.THRESHOLD_ENGAGE;
+        boolean engageEnabled = showEngage && !senderMarried && !targetMarried && engageHasBond && selfHasEngagementRing && targetHasEngagementRing;
         String engageDisabledKey = "";
         if (showEngage && !engageEnabled) {
             if (senderMarried) {
                 engageDisabledKey = "screen.mcaromanticinteraction.reason.self_married";
             } else if (targetMarried) {
                 engageDisabledKey = "screen.mcaromanticinteraction.reason.target_married";
+            } else if (!engageHasBond) {
+                engageDisabledKey = "screen.mcaromanticinteraction.reason.need_bond_engage";
             } else {
                 engageDisabledKey = "screen.mcaromanticinteraction.reason.need_engagement_ring";
             }
@@ -625,13 +634,16 @@ public class InteractionTest {
         boolean selfHasRing = mcaLoaded && McaCompat.hasWeddingRing(serverPlayer);
         boolean targetHasRing = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasWeddingRing(targetPlayer));
-        boolean marryEnabled = showMarry && !senderMarried && !targetMarried && selfHasRing && targetHasRing;
+        boolean marryHasBond = relationshipPoints >= BabyCooldownData.THRESHOLD_MARRY;
+        boolean marryEnabled = showMarry && !senderMarried && !targetMarried && marryHasBond && selfHasRing && targetHasRing;
         String marryDisabledKey = "";
         if (showMarry && !marryEnabled) {
             if (senderMarried) {
                 marryDisabledKey = "screen.mcaromanticinteraction.reason.self_married";
             } else if (targetMarried) {
                 marryDisabledKey = "screen.mcaromanticinteraction.reason.target_married";
+            } else if (!marryHasBond) {
+                marryDisabledKey = "screen.mcaromanticinteraction.reason.need_bond_marry";
             } else {
                 marryDisabledKey = "screen.mcaromanticinteraction.reason.need_wedding_ring";
             }
@@ -651,11 +663,6 @@ public class InteractionTest {
         String targetName = mcaLoaded && target instanceof ServerPlayer targetPlayer
                 ? McaCompat.getResolvedName(targetPlayer)
                 : target.getName().getString();
-        int relationshipPoints = BabyCooldownData.getRelationshipPoints(
-                serverPlayer.server,
-                serverPlayer.getUUID(),
-                target.getUUID()
-        );
         PacketDistributor.sendToPlayer(
                 serverPlayer,
                 new OpenPlayerMenuPayload(

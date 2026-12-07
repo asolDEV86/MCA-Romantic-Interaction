@@ -16,9 +16,10 @@ public class BabyCooldownData extends SavedData {
     public static final long COOLDOWN_MILLIS = 90L * 60L * 1000L; // 1 hour 30 minutes
     public static final long KISS_COOLDOWN_MILLIS = 2L * 60L * 1000L; // 2 minutes
     public static final int MAX_RELATIONSHIP_POINTS = 100;
-    public static final int POINTS_DECLARE = 10;
-    public static final int POINTS_ENGAGE = 15;
-    public static final int POINTS_MARRY = 25;
+    public static final int THRESHOLD_ENGAGE = 30;
+    public static final int THRESHOLD_MARRY = 70;
+    public static final int POINTS_ENGAGE = 5;
+    public static final int POINTS_MARRY = 10;
     public static final int POINTS_KISS = 5;
     public static final int POINTS_SLEEP_TOGETHER = 12;
     public static final int POINTS_BABY = 20;
@@ -204,11 +205,12 @@ public class BabyCooldownData extends SavedData {
         return get(server).relationshipPoints.getOrDefault(pairKey(playerA, playerB), 0);
     }
 
-    public static int addRelationshipPoints(MinecraftServer server, UUID playerA, UUID playerB, int delta) {
+    public static int addRelationshipPoints(MinecraftServer server, UUID playerA, UUID playerB, int delta, int maxAllowed) {
         BabyCooldownData data = get(server);
         String key = pairKey(playerA, playerB);
         int current = data.relationshipPoints.getOrDefault(key, 0);
-        int updated = Math.max(0, Math.min(MAX_RELATIONSHIP_POINTS, current + delta));
+        int clampedMax = Math.max(0, Math.min(MAX_RELATIONSHIP_POINTS, maxAllowed));
+        int updated = Math.max(0, Math.min(clampedMax, current + delta));
         if (updated != current) {
             data.relationshipPoints.put(key, updated);
             data.setDirty();
