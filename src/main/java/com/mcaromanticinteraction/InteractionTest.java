@@ -660,6 +660,7 @@ public class InteractionTest {
         boolean selfHasDivorcePapers = mcaLoaded && McaCompat.hasDivorcePapers(serverPlayer);
         boolean targetHasDivorcePapers = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasDivorcePapers(targetPlayer));
+        boolean selfHasDiamond = mcaLoaded && McaCompat.hasDiamond(serverPlayer);
         String targetName = mcaLoaded && target instanceof ServerPlayer targetPlayer
                 ? McaCompat.getResolvedName(targetPlayer)
                 : target.getName().getString();
@@ -692,7 +693,8 @@ public class InteractionTest {
                         targetHasDivorcePapers,
                         relationshipPoints,
                         BabyCooldownData.MAX_RELATIONSHIP_POINTS,
-                        isDebugPlayer(target)
+                        isDebugPlayer(target),
+                        selfHasDiamond
                 )
         );
     }

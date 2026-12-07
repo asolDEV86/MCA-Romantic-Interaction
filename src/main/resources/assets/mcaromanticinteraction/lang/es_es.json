@@ -138,5 +138,13 @@
   "screen.mcaromanticinteraction.reason.need_bond_engage": "Llena la barra (100/100) para comprometerse",
   "screen.mcaromanticinteraction.reason.need_bond_marry": "Llena la barra (100/100) para casarse",
   "message.mcaromanticinteraction.mca.need_bond_engage": "Necesitan al menos %s/100 de vínculo para comprometerse.",
-  "message.mcaromanticinteraction.mca.need_bond_marry": "Necesitan al menos %s/100 de vínculo para casarse."
+  "message.mcaromanticinteraction.mca.need_bond_marry": "Necesitan al menos %s/100 de vínculo para casarse.",
+  "screen.mcaromanticinteraction.progression.happily_married": "Felizmente casados ♥",
+  "screen.mcaromanticinteraction.option.gift_diamond": "Regalar diamante",
+  "screen.mcaromanticinteraction.reason.need_diamond": "Necesitas un diamante en tu inventario",
+  "screen.mcaromanticinteraction.gift.diamond_ok": "Tienes un diamante para regalar",
+  "screen.mcaromanticinteraction.gift.diamond_missing": "Te falta un diamante en tu inventario",
+  "message.mcaromanticinteraction.mca.need_diamond": "Necesitas un diamante en tu inventario para regalar.",
+  "message.mcaromanticinteraction.mca.gift_diamond_sender": "Le regalaste un diamante a %s ♥ (+%s de vínculo)",
+  "message.mcaromanticinteraction.mca.gift_diamond_target": "%s te regaló un diamante ♥ (+%s de vínculo)"
 }

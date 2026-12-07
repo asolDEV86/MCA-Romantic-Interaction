@@ -23,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -64,6 +65,8 @@ public class PlayerInteractionScreen extends Screen {
             Component.translatable("screen.mcaromanticinteraction.option.adopt");
     private static final Component KISS_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.kiss");
+    private static final Component GIFT_DIAMOND_LABEL =
+            Component.translatable("screen.mcaromanticinteraction.option.gift_diamond");
     private static final Component DIVORCE_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.divorce").withStyle(ChatFormatting.RED);
     private static final Component BREAK_UP_LABEL =
@@ -95,10 +98,14 @@ public class PlayerInteractionScreen extends Screen {
     private final boolean showDivorce;
     private final boolean selfHasDivorcePapers;
     private final boolean targetHasDivorcePapers;
+    private final boolean selfHasDiamond;
     private int relationshipPoints;
     private final int relationshipMaxPoints;
     private final boolean isDebugTarget;
     private int progressionBarY = -1;
+    private final ItemStack diamondStack = new ItemStack(Items.DIAMOND);
+    private int giftButtonRightX = -1;
+    private int giftButtonY = -1;
     private final ItemStack bouquetStack;
     private final ItemStack engagementRingStack;
     private final ItemStack weddingRingStack;
@@ -142,7 +149,8 @@ public class PlayerInteractionScreen extends Screen {
             boolean targetHasDivorcePapers,
             int relationshipPoints,
             int relationshipMaxPoints,
-            boolean isDebugTarget
+            boolean isDebugTarget,
+            boolean selfHasDiamond
     ) {
         super(Component.literal("Romantic Interaction"));
         this.targetUuid = targetUuid;
@@ -172,6 +180,7 @@ public class PlayerInteractionScreen extends Screen {
         this.relationshipPoints = relationshipPoints;
         this.relationshipMaxPoints = Math.max(1, relationshipMaxPoints);
         this.isDebugTarget = isDebugTarget;
+        this.selfHasDiamond = selfHasDiamond;
         boolean mcaLoaded = ModList.get().isLoaded("mca");
         this.bouquetStack = mcaLoaded
                 ? McaClientCompat.createBouquetStack()
@@ -215,7 +224,8 @@ public class PlayerInteractionScreen extends Screen {
                 payload.targetHasDivorcePapers(),
                 payload.relationshipPoints(),
                 payload.relationshipMaxPoints(),
-                payload.isDebugTarget()
+                payload.isDebugTarget(),
+                payload.selfHasDiamond()
         ));
     }
 
@@ -229,6 +239,8 @@ public class PlayerInteractionScreen extends Screen {
         this.engageButtonY = -1;
         this.marryButtonRightX = -1;
         this.marryButtonY = -1;
+        this.giftButtonRightX = -1;
+        this.giftButtonY = -1;
         this.divorceButtonRightX = -1;
         this.divorceButtonY = -1;
 
@@ -293,6 +305,15 @@ public class PlayerInteractionScreen extends Screen {
                         kissEnabled,
                         kissReason
                 ));
+                Component giftReason = this.selfHasDiamond
+                        ? null
+                        : Component.translatable("screen.mcaromanticinteraction.reason.need_diamond");
+                options.add(new OptionEntry(
+                        GIFT_DIAMOND_LABEL,
+                        () -> selectOption(Action.MCA_GIFT_DIAMOND),
+                        this.selfHasDiamond,
+                        giftReason
+                ));
             }
             if (this.showDivorce) {
                 boolean bothHavePapers = this.selfHasDivorcePapers && this.targetHasDivorcePapers;
@@ -347,6 +368,9 @@ public class PlayerInteractionScreen extends Screen {
             } else if (entry.label() == MARRY_LABEL) {
                 this.marryButtonRightX = buttonX + BUTTON_WIDTH;
                 this.marryButtonY = currentY;
+            } else if (entry.label() == GIFT_DIAMOND_LABEL) {
+                this.giftButtonRightX = buttonX + BUTTON_WIDTH;
+                this.giftButtonY = currentY;
             } else if (entry.label() == DIVORCE_LABEL) {
                 this.divorceButtonRightX = buttonX + BUTTON_WIDTH;
                 this.divorceButtonY = currentY;
@@ -360,7 +384,7 @@ public class PlayerInteractionScreen extends Screen {
             }
         }
 
-        if (this.isDebugTarget && this.showCoupleActions) {
+        if (this.isDebugTarget && this.showCoupleActions && !this.showDivorce) {
             this.addRenderableWidget(Button.builder(
                     Component.literal("-"),
                     b -> adjustDebugPoints(-10, Action.MCA_DEBUG_SUB_POINTS)
@@ -434,7 +458,24 @@ public class PlayerInteractionScreen extends Screen {
         renderBouquetIndicator(guiGraphics, mouseX, mouseY);
         renderEngageRingIndicator(guiGraphics, mouseX, mouseY);
         renderEngagementRingIndicators(guiGraphics, mouseX, mouseY);
+        renderDiamondGiftIndicator(guiGraphics, mouseX, mouseY);
         renderDivorcePapersIndicator(guiGraphics, mouseX, mouseY);
+    }
+
+    private void renderDiamondGiftIndicator(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        if (!this.showCoupleActions || this.giftButtonRightX < 0) {
+            return;
+        }
+        int boxX = this.giftButtonRightX + RING_BOX_GAP;
+        int boxY = this.giftButtonY;
+        renderItemStatusBox(guiGraphics, boxX, boxY, this.diamondStack, this.selfHasDiamond);
+
+        if (isInsideBox(boxX, boxY, mouseX, mouseY)) {
+            String key = this.selfHasDiamond
+                    ? "screen.mcaromanticinteraction.gift.diamond_ok"
+                    : "screen.mcaromanticinteraction.gift.diamond_missing";
+            guiGraphics.renderTooltip(this.font, Component.translatable(key), mouseX, mouseY);
+        }
     }
 
     private void renderProgressionBar(GuiGraphics guiGraphics) {
@@ -446,30 +487,45 @@ public class PlayerInteractionScreen extends Screen {
         int barX = (this.width - barWidth) / 2;
         int barY = this.progressionBarY;
 
-        float ratio = Math.max(0.0f, Math.min(1.0f, this.relationshipPoints / (float) this.relationshipMaxPoints));
-        int fillWidth = Math.round(barWidth * ratio);
-        int percent = Math.round(ratio * 100.0f);
+        float ratio;
+        int fillWidth;
+        int percent;
+        Component label;
+        int labelColor;
 
-        String rankKey;
-        if (percent >= 100) {
-            rankKey = "screen.mcaromanticinteraction.progression.rank_5";
-        } else if (percent >= 80) {
-            rankKey = "screen.mcaromanticinteraction.progression.rank_4";
-        } else if (percent >= 50) {
-            rankKey = "screen.mcaromanticinteraction.progression.rank_3";
-        } else if (percent >= 20) {
-            rankKey = "screen.mcaromanticinteraction.progression.rank_2";
+        if (this.showDivorce) {
+            ratio = 1.0f;
+            fillWidth = barWidth;
+            percent = 100;
+            label = Component.translatable("screen.mcaromanticinteraction.progression.happily_married");
+            labelColor = 0xFFFFE699;
         } else {
-            rankKey = "screen.mcaromanticinteraction.progression.rank_1";
-        }
+            ratio = Math.max(0.0f, Math.min(1.0f, this.relationshipPoints / (float) this.relationshipMaxPoints));
+            fillWidth = Math.round(barWidth * ratio);
+            percent = Math.round(ratio * 100.0f);
 
-        Component label = Component.translatable(
-                "screen.mcaromanticinteraction.progression.label",
-                this.relationshipPoints,
-                this.relationshipMaxPoints,
-                Component.translatable(rankKey)
-        );
-        guiGraphics.drawCenteredString(this.font, label, this.width / 2, barY - 11, 0xFFFFB3CF);
+            String rankKey;
+            if (percent >= 100) {
+                rankKey = "screen.mcaromanticinteraction.progression.rank_5";
+            } else if (percent >= 80) {
+                rankKey = "screen.mcaromanticinteraction.progression.rank_4";
+            } else if (percent >= 50) {
+                rankKey = "screen.mcaromanticinteraction.progression.rank_3";
+            } else if (percent >= 20) {
+                rankKey = "screen.mcaromanticinteraction.progression.rank_2";
+            } else {
+                rankKey = "screen.mcaromanticinteraction.progression.rank_1";
+            }
+
+            label = Component.translatable(
+                    "screen.mcaromanticinteraction.progression.label",
+                    this.relationshipPoints,
+                    this.relationshipMaxPoints,
+                    Component.translatable(rankKey)
+            );
+            labelColor = 0xFFFFB3CF;
+        }
+        guiGraphics.drawCenteredString(this.font, label, this.width / 2, barY - 11, labelColor);
 
         // Outer border and dark track
         guiGraphics.fill(barX - 1, barY - 1, barX + barWidth + 1, barY + barHeight + 1, 0xFF1A0D14);

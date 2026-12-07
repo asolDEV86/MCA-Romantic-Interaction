@@ -146,5 +146,13 @@
   "screen.mcaromanticinteraction.reason.need_bond_engage": "Fill the bond bar (100/100) to get engaged",
   "screen.mcaromanticinteraction.reason.need_bond_marry": "Fill the bond bar (100/100) to get married",
   "message.mcaromanticinteraction.mca.need_bond_engage": "You need at least %s/100 bond to get engaged.",
-  "message.mcaromanticinteraction.mca.need_bond_marry": "You need at least %s/100 bond to get married."
+  "message.mcaromanticinteraction.mca.need_bond_marry": "You need at least %s/100 bond to get married.",
+  "screen.mcaromanticinteraction.progression.happily_married": "Happily Married ♥",
+  "screen.mcaromanticinteraction.option.gift_diamond": "Gift Diamond",
+  "screen.mcaromanticinteraction.reason.need_diamond": "You need a Diamond in your inventory",
+  "screen.mcaromanticinteraction.gift.diamond_ok": "You have a Diamond to gift",
+  "screen.mcaromanticinteraction.gift.diamond_missing": "You are missing a Diamond",
+  "message.mcaromanticinteraction.mca.need_diamond": "You need a Diamond in your inventory to gift.",
+  "message.mcaromanticinteraction.mca.gift_diamond_sender": "You gifted a Diamond to %s ♥ (+%s bond)",
+  "message.mcaromanticinteraction.mca.gift_diamond_target": "%s gifted you a Diamond ♥ (+%s bond)"
 }

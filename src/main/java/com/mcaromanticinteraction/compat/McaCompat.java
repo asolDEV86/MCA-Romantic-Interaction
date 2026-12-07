@@ -145,6 +145,10 @@ public final class McaCompat {
         return hasInventoryItem(player, stack -> stack.is(ItemsMCA.DIVORCE_PAPERS) && !isSignedDivorcePaper(stack));
     }
 
+    public static boolean hasDiamond(ServerPlayer player) {
+        return player.getInventory().countItem(Items.DIAMOND) > 0;
+    }
+
     public static boolean isSignedDivorcePaper(ItemStack stack) {
         if (stack.isEmpty() || !stack.is(ItemsMCA.DIVORCE_PAPERS)) {
             return false;
@@ -245,6 +249,7 @@ public final class McaCompat {
             case MCA_ADOPT_GIRL -> completeDebugProcreation(sender, fakeSpouse, true, Gender.FEMALE);
             case MCA_ADOPT_BOY -> completeDebugProcreation(sender, fakeSpouse, true, Gender.MALE);
             case MCA_KISS -> performKiss(sender, fakeSpouse, mannequin);
+            case MCA_GIFT_DIAMOND -> performDiamondGift(sender, fakeSpouse, mannequin);
             case MCA_BREAK_UP -> performBreakUp(sender, fakeSpouse);
             case MCA_DEBUG_ADD_POINTS -> addCouplePoints(sender, mannequin.getUUID(), 10);
             case MCA_DEBUG_SUB_POINTS -> addCouplePoints(sender, mannequin.getUUID(), -10);
@@ -448,6 +453,57 @@ public final class McaCompat {
                 target,
                 female ? RequestType.ADOPT_GIRL : RequestType.ADOPT_BOY,
                 "message.mcaromanticinteraction.mca.adopt_sent"
+        );
+    }
+
+    public static void performDiamondGift(ServerPlayer sender, ServerPlayer target) {
+        performDiamondGift(sender, target, target);
+    }
+
+    private static void performDiamondGift(ServerPlayer sender, ServerPlayer target, Entity visualTarget) {
+        if (!areCoupled(sender, target.getUUID())) {
+            return;
+        }
+        if (!hasDiamond(sender)) {
+            sender.sendSystemMessage(
+                    Component.translatable("message.mcaromanticinteraction.mca.need_diamond")
+                            .withStyle(ChatFormatting.RED));
+            return;
+        }
+
+        ContainerHelper.clearOrCountMatchingItems(sender.getInventory(), stack -> stack.is(Items.DIAMOND), 1, false);
+        sender.inventoryMenu.broadcastChanges();
+
+        if (!(target instanceof FakePlayer)) {
+            ItemStack gift = new ItemStack(Items.DIAMOND, 1);
+            if (!target.addItem(gift)) {
+                target.drop(gift, false);
+            }
+            target.inventoryMenu.broadcastChanges();
+        }
+
+        int before = BabyCooldownData.getRelationshipPoints(sender.server, sender.getUUID(), target.getUUID());
+        int after = addCouplePoints(sender, target.getUUID(), BabyCooldownData.POINTS_GIFT_DIAMOND);
+        int gained = Math.max(0, after - before);
+
+        if (visualTarget != null) {
+            spawnKissHearts(visualTarget);
+        }
+        playWorldSound(sender, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.3f);
+        playWorldSound(sender, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
+
+        String targetLabel = target instanceof FakePlayer
+                ? visualTarget.getName().getString()
+                : getResolvedName(target);
+        sendMessageIfReal(
+                sender,
+                Component.translatable("message.mcaromanticinteraction.mca.gift_diamond_sender", targetLabel, gained)
+                        .withStyle(ChatFormatting.AQUA)
+        );
+        sendMessageIfReal(
+                target,
+                Component.translatable("message.mcaromanticinteraction.mca.gift_diamond_target", sender.getDisplayName(), gained)
+                        .withStyle(ChatFormatting.AQUA)
         );
     }
 

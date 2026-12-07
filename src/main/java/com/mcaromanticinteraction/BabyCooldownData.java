@@ -22,6 +22,7 @@ public class BabyCooldownData extends SavedData {
     public static final int POINTS_SLEEP_TOGETHER = 12;
     public static final int POINTS_BABY = 20;
     public static final int POINTS_PROXIMITY = 1;
+    public static final int POINTS_GIFT_DIAMOND = 25;
 
     private static final String DATA_NAME = InteractionTest.MODID + "_baby_cooldowns";
     private static final String TAG_COOLDOWNS = "Cooldowns";
