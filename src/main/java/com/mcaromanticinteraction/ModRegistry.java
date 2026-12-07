@@ -14,13 +14,14 @@ import com.mcaromanticinteraction.menu.GiftMenu;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -32,6 +33,8 @@ public final class ModRegistry {
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, InteractionTest.MODID);
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, InteractionTest.MODID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, InteractionTest.MODID);
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> GIFT_SEALED =
             DATA_COMPONENTS.registerComponentType("gift_sealed", builder -> builder
@@ -44,6 +47,13 @@ public final class ModRegistry {
     public static final DeferredHolder<MenuType<?>, MenuType<GiftMenu>> GIFT_MENU =
             MENUS.register("gift_menu", () -> IMenuTypeExtension.create(GiftMenu::fromNetwork));
 
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> GIFT_TAB =
+            CREATIVE_MODE_TABS.register("gift_tab", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.mcaromanticinteraction.gift_tab"))
+                    .icon(() -> new ItemStack(GIFT.get()))
+                    .displayItems((parameters, output) -> output.accept(GIFT.get()))
+                    .build());
+
     private ModRegistry() {
     }
 
@@ -51,13 +61,6 @@ public final class ModRegistry {
         ITEMS.register(modEventBus);
         DATA_COMPONENTS.register(modEventBus);
         MENUS.register(modEventBus);
-        modEventBus.addListener(ModRegistry::addCreative);
-    }
-
-    private static void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES
-                || event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
-            event.accept(GIFT.get());
-        }
+        CREATIVE_MODE_TABS.register(modEventBus);
     }
 }

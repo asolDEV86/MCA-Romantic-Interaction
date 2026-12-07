@@ -154,5 +154,6 @@
   "screen.mcaromanticinteraction.gift.seal": "Seal Gift",
   "message.mcaromanticinteraction.gift.empty_seal": "Put at least one item inside before sealing the gift.",
   "message.mcaromanticinteraction.gift.sealed": "Gift sealed! You can now give it to another player.",
-  "message.mcaromanticinteraction.gift.opened": "You opened the gift!"
+  "message.mcaromanticinteraction.gift.opened": "You opened the gift!",
+  "itemGroup.mcaromanticinteraction.gift_tab": "Gifts"
 }
