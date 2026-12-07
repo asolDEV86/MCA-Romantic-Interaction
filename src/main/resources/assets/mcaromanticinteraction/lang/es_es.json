@@ -134,5 +134,8 @@
   "screen.mcaromanticinteraction.gift.diamond_missing": "Te falta un diamante en tu inventario",
   "message.mcaromanticinteraction.mca.need_diamond": "Necesitas un diamante en tu inventario para regalar.",
   "message.mcaromanticinteraction.mca.gift_diamond_sender": "Le regalaste un diamante a %s ♥",
-  "message.mcaromanticinteraction.mca.gift_diamond_target": "%s te regaló un diamante ♥"
+  "message.mcaromanticinteraction.mca.gift_diamond_target": "%s te regaló un diamante ♥",
+  "screen.mcaromanticinteraction.option.interact": "Interactuar",
+  "screen.mcaromanticinteraction.option.back": "Volver",
+  "screen.mcaromanticinteraction.interact.title": "Interactuar con %s"
 }

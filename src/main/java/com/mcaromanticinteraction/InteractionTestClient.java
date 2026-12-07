@@ -1,6 +1,8 @@
 package com.mcaromanticinteraction;
 
 import com.mcaromanticinteraction.client.AdoptGenderScreen;
+import com.mcaromanticinteraction.client.BreakUpConfirmScreen;
+import com.mcaromanticinteraction.client.CoupleInteractScreen;
 import com.mcaromanticinteraction.client.DivorceDemandScreen;
 import com.mcaromanticinteraction.client.DivorcePaymentScreen;
 import com.mcaromanticinteraction.client.DivorceSignatureScreen;
@@ -40,7 +42,10 @@ public class InteractionTestClient {
         InteractionTest.setMarriageSurnameConfirmHandler(MarriageSurnameConfirmScreen::open);
         InteractionTest.setCloseInteractionMenuHandler(() -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.screen instanceof PlayerInteractionScreen || mc.screen instanceof AdoptGenderScreen) {
+            if (mc.screen instanceof PlayerInteractionScreen
+                    || mc.screen instanceof AdoptGenderScreen
+                    || mc.screen instanceof CoupleInteractScreen
+                    || mc.screen instanceof BreakUpConfirmScreen) {
                 mc.setScreen(null);
             }
         });

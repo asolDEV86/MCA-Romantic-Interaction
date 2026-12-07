@@ -142,5 +142,8 @@
   "screen.mcaromanticinteraction.gift.diamond_missing": "You are missing a Diamond",
   "message.mcaromanticinteraction.mca.need_diamond": "You need a Diamond in your inventory to gift.",
   "message.mcaromanticinteraction.mca.gift_diamond_sender": "You gifted a Diamond to %s ♥",
-  "message.mcaromanticinteraction.mca.gift_diamond_target": "%s gifted you a Diamond ♥"
+  "message.mcaromanticinteraction.mca.gift_diamond_target": "%s gifted you a Diamond ♥",
+  "screen.mcaromanticinteraction.option.interact": "Interact",
+  "screen.mcaromanticinteraction.option.back": "Back",
+  "screen.mcaromanticinteraction.interact.title": "Interact with %s"
 }
