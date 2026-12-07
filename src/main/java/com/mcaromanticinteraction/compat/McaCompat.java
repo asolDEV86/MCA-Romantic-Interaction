@@ -977,7 +977,7 @@ public final class McaCompat {
         }
 
         BabyCooldownData.setEngaged(requester.server, requester.getUUID(), responder.getUUID());
-        addCouplePoints(requester, responder.getUUID(), BabyCooldownData.POINTS_ENGAGE);
+        BabyCooldownData.clearRelationshipPoints(requester.server, requester.getUUID(), responder.getUUID());
         Component msg = Component.translatable(
                 "message.mcaromanticinteraction.mca.engage_success",
                 requester.getDisplayName(),
@@ -1174,7 +1174,7 @@ public final class McaCompat {
             CelebrationManager.startMarriageFireworks(proposer, responder);
             CelebrationManager.startMarriageMusic(proposer, responder);
             CelebrationManager.startBabyHearts(proposer, responder);
-            addCouplePoints(proposer, responder.getUUID(), BabyCooldownData.POINTS_MARRY);
+            BabyCooldownData.clearRelationshipPoints(proposer.server, proposer.getUUID(), responder.getUUID());
             playWorldSound(proposer, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.0f);
             syncPartnerTagsIfNeeded(proposer.server, true);
         }
@@ -1583,14 +1583,10 @@ public final class McaCompat {
     }
 
     public static int getCoupleMaxPoints(ServerPlayer actor, UUID partnerUuid) {
-        if (areMarriedToEntity(actor, partnerUuid)) {
+        if (areMarriedToEntity(actor, partnerUuid)
+                || BabyCooldownData.areEngaged(actor.server, actor.getUUID(), partnerUuid)
+                || BabyCooldownData.areDating(actor.server, actor.getUUID(), partnerUuid)) {
             return BabyCooldownData.MAX_RELATIONSHIP_POINTS;
-        }
-        if (BabyCooldownData.areEngaged(actor.server, actor.getUUID(), partnerUuid)) {
-            return BabyCooldownData.THRESHOLD_MARRY;
-        }
-        if (BabyCooldownData.areDating(actor.server, actor.getUUID(), partnerUuid)) {
-            return BabyCooldownData.THRESHOLD_ENGAGE;
         }
         return 0;
     }

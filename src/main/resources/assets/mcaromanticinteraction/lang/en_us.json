@@ -143,8 +143,8 @@
   "screen.mcaromanticinteraction.break_up.cancel": "Cancel",
   "message.mcaromanticinteraction.mca.break_up_sender": "You ended your relationship with %s. Relationship progress was lost.",
   "message.mcaromanticinteraction.mca.break_up_target": "%s ended the relationship with you. Relationship progress was lost.",
-  "screen.mcaromanticinteraction.reason.need_bond_engage": "Need 30/100 bond to get engaged",
-  "screen.mcaromanticinteraction.reason.need_bond_marry": "Need 70/100 bond to get married",
+  "screen.mcaromanticinteraction.reason.need_bond_engage": "Fill the bond bar (100/100) to get engaged",
+  "screen.mcaromanticinteraction.reason.need_bond_marry": "Fill the bond bar (100/100) to get married",
   "message.mcaromanticinteraction.mca.need_bond_engage": "You need at least %s/100 bond to get engaged.",
   "message.mcaromanticinteraction.mca.need_bond_marry": "You need at least %s/100 bond to get married."
 }

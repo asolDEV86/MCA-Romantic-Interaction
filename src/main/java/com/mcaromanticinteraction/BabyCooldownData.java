@@ -16,10 +16,8 @@ public class BabyCooldownData extends SavedData {
     public static final long COOLDOWN_MILLIS = 90L * 60L * 1000L; // 1 hour 30 minutes
     public static final long KISS_COOLDOWN_MILLIS = 2L * 60L * 1000L; // 2 minutes
     public static final int MAX_RELATIONSHIP_POINTS = 100;
-    public static final int THRESHOLD_ENGAGE = 30;
-    public static final int THRESHOLD_MARRY = 70;
-    public static final int POINTS_ENGAGE = 5;
-    public static final int POINTS_MARRY = 10;
+    public static final int THRESHOLD_ENGAGE = MAX_RELATIONSHIP_POINTS;
+    public static final int THRESHOLD_MARRY = MAX_RELATIONSHIP_POINTS;
     public static final int POINTS_KISS = 5;
     public static final int POINTS_SLEEP_TOGETHER = 12;
     public static final int POINTS_BABY = 20;
