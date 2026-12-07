@@ -5,9 +5,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 
-import net.minecraft.core.particles.DustParticleOptions;
+import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,12 +18,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
-import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import org.joml.Vector3f;
 
 /**
  * Runs timed server-side celebration effects (marriage fireworks and baby hearts).
@@ -36,38 +35,6 @@ public class CelebrationManager {
     private static final int BABY_HEARTS_INTERVAL_TICKS = 5;
 
     private static final List<ActiveCelebration> ACTIVE_CELEBRATIONS = new ArrayList<>();
-    private static final List<PendingHeartBurst> PENDING_HEART_BURSTS = new ArrayList<>();
-
-    private static final DustParticleOptions HEART_PINK_DUST = new DustParticleOptions(new Vector3f(1.0f, 0.25f, 0.5f), 1.8f);
-    private static final DustParticleOptions HEART_GOLD_DUST = new DustParticleOptions(new Vector3f(1.0f, 0.82f, 0.4f), 1.6f);
-
-    private static final class PendingHeartBurst {
-        final ResourceKey<Level> dimension;
-        final UUID rocketUuid;
-        final double fallbackX;
-        final double fallbackY;
-        final double fallbackZ;
-        final double yawRadians;
-        int ticksRemaining;
-
-        PendingHeartBurst(
-                ResourceKey<Level> dimension,
-                UUID rocketUuid,
-                double fallbackX,
-                double fallbackY,
-                double fallbackZ,
-                double yawRadians,
-                int ticksRemaining
-        ) {
-            this.dimension = dimension;
-            this.rocketUuid = rocketUuid;
-            this.fallbackX = fallbackX;
-            this.fallbackY = fallbackY;
-            this.fallbackZ = fallbackZ;
-            this.yawRadians = yawRadians;
-            this.ticksRemaining = ticksRemaining;
-        }
-    }
 
     private enum EffectType {
         MARRIAGE_FIREWORKS,
@@ -125,22 +92,11 @@ public class CelebrationManager {
 
     @SubscribeEvent
     public void onServerTick(ServerTickEvent.Post event) {
-        MinecraftServer server = event.getServer();
-        if (!PENDING_HEART_BURSTS.isEmpty()) {
-            Iterator<PendingHeartBurst> burstIt = PENDING_HEART_BURSTS.iterator();
-            while (burstIt.hasNext()) {
-                PendingHeartBurst burst = burstIt.next();
-                burst.ticksRemaining--;
-                if (burst.ticksRemaining <= 0) {
-                    burstIt.remove();
-                    triggerHeartBurst(server, burst);
-                }
-            }
-        }
         if (ACTIVE_CELEBRATIONS.isEmpty()) {
             return;
         }
 
+        MinecraftServer server = event.getServer();
         Iterator<ActiveCelebration> iterator = ACTIVE_CELEBRATIONS.iterator();
         while (iterator.hasNext()) {
             ActiveCelebration celebration = iterator.next();
@@ -158,7 +114,6 @@ public class CelebrationManager {
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         ACTIVE_CELEBRATIONS.clear();
-        PENDING_HEART_BURSTS.clear();
     }
 
     private static void triggerForPlayers(MinecraftServer server, ActiveCelebration celebration) {
@@ -255,83 +210,37 @@ public class CelebrationManager {
             case BABY_HEARTS -> level.sendParticles(
                     ParticleTypes.HEART,
                     target.getX(),
-                    target.getY() + 1.25,
+                    target.getY() + target.getBbHeight() + 0.55,
                     target.getZ(),
                     6,
-                    0.45,
-                    0.45,
-                    0.45,
+                    0.35,
+                    0.25,
+                    0.35,
                     0.05
             );
         }
     }
 
     private static void spawnCelebrationFirework(ServerLevel level, Entity target) {
+        FireworkExplosion explosion = new FireworkExplosion(
+                FireworkExplosion.Shape.BURST,
+                IntList.of(0xFF4D6D, 0xFFD166, 0xFFFFFF),
+                IntList.of(0xFF99AC),
+                true,
+                true
+        );
         ItemStack rocketStack = new ItemStack(Items.FIREWORK_ROCKET);
-        rocketStack.set(net.minecraft.core.component.DataComponents.FIREWORKS, new Fireworks(2, List.of()));
+        rocketStack.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(explosion)));
 
-        double angle = level.random.nextDouble() * Math.PI * 2.0;
-        double radius = 3.0 + level.random.nextDouble() * 4.5;
-        double startX = target.getX() + Math.cos(angle) * radius;
-        double startY = target.getY() + 0.5;
-        double startZ = target.getZ() + Math.sin(angle) * radius;
-        FireworkRocketEntity rocket = new FireworkRocketEntity(level, startX, startY, startZ, rocketStack);
+        double offsetX = (level.random.nextDouble() - 0.5) * 2.0;
+        double offsetZ = (level.random.nextDouble() - 0.5) * 2.0;
+        FireworkRocketEntity rocket = new FireworkRocketEntity(
+                level,
+                target.getX() + offsetX,
+                target.getY() + 2.0,
+                target.getZ() + offsetZ,
+                rocketStack
+        );
         level.addFreshEntity(rocket);
-        PENDING_HEART_BURSTS.add(new PendingHeartBurst(
-                level.dimension(),
-                rocket.getUUID(),
-                startX,
-                startY + 14.0,
-                startZ,
-                Math.toRadians(target.getYRot()),
-                26
-        ));
-    }
-
-    private static void triggerHeartBurst(MinecraftServer server, PendingHeartBurst burst) {
-        ServerLevel level = server.getLevel(burst.dimension);
-        if (level == null) {
-            return;
-        }
-        double cx = burst.fallbackX;
-        double cy = burst.fallbackY;
-        double cz = burst.fallbackZ;
-        Entity rocket = level.getEntity(burst.rocketUuid);
-        if (rocket != null) {
-            cx = rocket.getX();
-            cy = rocket.getY();
-            cz = rocket.getZ();
-            rocket.discard();
-        }
-
-        level.playSound(null, cx, cy, cz, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.AMBIENT, 3.0f, 1.0f);
-        level.playSound(null, cx, cy, cz, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.AMBIENT, 2.5f, 1.1f);
-
-        double cosYaw = Math.cos(burst.yawRadians);
-        double sinYaw = Math.sin(burst.yawRadians);
-        double scale = 0.12;
-        int points = 36;
-        for (int i = 0; i < points; i++) {
-            double t = (2.0 * Math.PI * i) / points;
-            double sinT = Math.sin(t);
-            double hx = 16.0 * sinT * sinT * sinT * scale;
-            double hy = (13.0 * Math.cos(t) - 5.0 * Math.cos(2.0 * t) - 2.0 * Math.cos(3.0 * t) - Math.cos(4.0 * t)) * scale;
-
-            double px = cx + hx * cosYaw;
-            double py = cy + hy;
-            double pz = cz + hx * sinYaw;
-
-            for (ServerPlayer viewer : level.players()) {
-                if (viewer.distanceToSqr(cx, cy, cz) > 4096.0) {
-                    continue;
-                }
-                level.sendParticles(viewer, HEART_PINK_DUST, true, px, py, pz, 1, 0.02, 0.02, 0.02, 0.0);
-                if (i % 2 == 0) {
-                    level.sendParticles(viewer, ParticleTypes.FIREWORK, true, px, py, pz, 1, 0.01, 0.01, 0.01, 0.04);
-                } else if (i % 6 == 0) {
-                    level.sendParticles(viewer, HEART_GOLD_DUST, true, px, py, pz, 1, 0.02, 0.02, 0.02, 0.0);
-                }
-            }
-        }
     }
 }
