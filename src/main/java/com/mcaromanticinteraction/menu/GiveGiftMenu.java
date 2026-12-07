@@ -34,12 +34,14 @@ import net.neoforged.fml.ModList;
 public class GiveGiftMenu extends AbstractContainerMenu {
     public static final int GIFT_SLOTS = GiftMenu.GIFT_SLOTS;
     public static final int BUTTON_SEND = 0;
+    public static final int BUTTON_BACK = 1;
 
     private final SimpleContainer giftContainer = new SimpleContainer(GIFT_SLOTS);
     private final UUID targetUuid;
     private final String targetName;
     private final int visualTargetId;
     private boolean giftSent;
+    private boolean returningToMenu;
 
     public static GiveGiftMenu fromNetwork(int containerId, Inventory playerInventory, RegistryFriendlyByteBuf buf) {
         UUID targetUuid = buf.readUUID();
@@ -104,13 +106,33 @@ public class GiveGiftMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id == BUTTON_BACK) {
+            if (player.level().isClientSide) {
+                return true;
+            }
+            if (this.giftSent || this.returningToMenu || !(player instanceof ServerPlayer sender)) {
+                return false;
+            }
+            this.returningToMenu = true;
+            this.clearContainer(sender, this.giftContainer);
+            ServerPlayer targetPlayer = sender.server.getPlayerList().getPlayer(this.targetUuid);
+            Entity target = targetPlayer != null ? targetPlayer : sender.serverLevel().getEntity(this.visualTargetId);
+            sender.closeContainer();
+            if (target != null
+                    && target.isAlive()
+                    && target.level() == sender.level()
+                    && sender.distanceToSqr(target) <= InteractionTest.MAX_INTERACT_DISTANCE_SQR) {
+                InteractionTest.sendPlayerMenuTo(sender, target);
+            }
+            return true;
+        }
         if (id != BUTTON_SEND) {
             return false;
         }
         if (player.level().isClientSide) {
             return true;
         }
-        if (this.giftSent || !(player instanceof ServerPlayer sender)) {
+        if (this.giftSent || this.returningToMenu || !(player instanceof ServerPlayer sender)) {
             return false;
         }
         if (!hasGift()) {
@@ -226,7 +248,7 @@ public class GiveGiftMenu extends AbstractContainerMenu {
 
     @Override
     public void removed(Player player) {
-        if (!this.giftSent) {
+        if (!this.giftSent && !this.returningToMenu) {
             this.clearContainer(player, this.giftContainer);
         }
         super.removed(player);
@@ -234,7 +256,7 @@ public class GiveGiftMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (this.giftSent) {
+        if (this.giftSent || this.returningToMenu) {
             return false;
         }
         if (player instanceof ServerPlayer sender) {

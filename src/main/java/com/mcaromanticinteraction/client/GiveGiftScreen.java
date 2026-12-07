@@ -18,8 +18,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 public class GiveGiftScreen extends AbstractContainerScreen<GiveGiftMenu> {
-    private static final int SEND_BUTTON_WIDTH = 96;
-    private static final int SEND_BUTTON_HEIGHT = 18;
+    private static final int ACTION_BUTTON_WIDTH = 76;
+    private static final int ACTION_BUTTON_HEIGHT = 18;
 
     private Button sendButton;
 
@@ -36,8 +36,10 @@ public class GiveGiftScreen extends AbstractContainerScreen<GiveGiftMenu> {
     @Override
     protected void init() {
         super.init();
-        int buttonX = this.leftPos + (this.imageWidth - SEND_BUTTON_WIDTH) / 2;
         int buttonY = this.topPos + 40;
+        int sendButtonX = this.leftPos + 8;
+        int backButtonX = this.leftPos + this.imageWidth - 8 - ACTION_BUTTON_WIDTH;
+
         this.sendButton = Button.builder(
                         Component.translatable("screen.mcaromanticinteraction.give_gift.send"),
                         btn -> {
@@ -49,10 +51,25 @@ public class GiveGiftScreen extends AbstractContainerScreen<GiveGiftMenu> {
                             }
                         }
                 )
-                .bounds(buttonX, buttonY, SEND_BUTTON_WIDTH, SEND_BUTTON_HEIGHT)
+                .bounds(sendButtonX, buttonY, ACTION_BUTTON_WIDTH, ACTION_BUTTON_HEIGHT)
                 .build();
         this.sendButton.active = this.menu.hasGift();
         this.addRenderableWidget(this.sendButton);
+
+        Button backButton = Button.builder(
+                        Component.translatable("screen.mcaromanticinteraction.option.back"),
+                        btn -> {
+                            if (this.minecraft != null && this.minecraft.gameMode != null) {
+                                this.minecraft.gameMode.handleInventoryButtonClick(
+                                        this.menu.containerId,
+                                        GiveGiftMenu.BUTTON_BACK
+                                );
+                            }
+                        }
+                )
+                .bounds(backButtonX, buttonY, ACTION_BUTTON_WIDTH, ACTION_BUTTON_HEIGHT)
+                .build();
+        this.addRenderableWidget(backButton);
     }
 
     @Override
