@@ -44,6 +44,19 @@ public class GiftItem extends Item {
         stack.set(ModRegistry.GIFT_SEALED.get(), sealed);
     }
 
+    public static String getSenderName(ItemStack stack) {
+        String sender = stack.get(ModRegistry.GIFT_SENDER.get());
+        return sender != null ? sender : "";
+    }
+
+    public static void setSenderName(ItemStack stack, String senderName) {
+        if (senderName == null || senderName.isEmpty()) {
+            stack.remove(ModRegistry.GIFT_SENDER.get());
+        } else {
+            stack.set(ModRegistry.GIFT_SENDER.get(), senderName);
+        }
+    }
+
     public static NonNullList<ItemStack> getContents(ItemStack stack, int size) {
         NonNullList<ItemStack> items = NonNullList.withSize(size, ItemStack.EMPTY);
         ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
@@ -140,6 +153,13 @@ public class GiftItem extends Item {
                     Component.translatable("item.mcaromanticinteraction.gift.tooltip.sealed")
                             .withStyle(ChatFormatting.GOLD)
             );
+            String senderName = getSenderName(stack);
+            if (!senderName.isEmpty()) {
+                tooltipComponents.add(
+                        Component.translatable("item.mcaromanticinteraction.gift.tooltip.from", senderName)
+                                .withStyle(ChatFormatting.AQUA)
+                );
+            }
             return;
         }
 

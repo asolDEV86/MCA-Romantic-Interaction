@@ -10,6 +10,7 @@
 package com.mcaromanticinteraction.menu;
 
 import com.mcaromanticinteraction.ModRegistry;
+import com.mcaromanticinteraction.compat.McaCompat;
 import com.mcaromanticinteraction.item.GiftItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.ModList;
 
 public class GiftMenu extends AbstractContainerMenu {
     public static final int GIFT_SLOTS = 9;
@@ -159,6 +161,10 @@ public class GiftMenu extends AbstractContainerMenu {
         }
 
         GiftItem.setContents(giftStack, copyContainerItems());
+        String senderName = (ModList.get().isLoaded("mca") && player instanceof ServerPlayer serverPlayer)
+                ? McaCompat.getResolvedName(serverPlayer)
+                : player.getName().getString();
+        GiftItem.setSenderName(giftStack, senderName);
         GiftItem.setSealed(giftStack, true);
         this.sealedInSession = true;
 

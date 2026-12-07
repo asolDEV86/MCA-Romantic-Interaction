@@ -44,8 +44,16 @@ public final class ModRegistry {
                     .persistent(Codec.BOOL)
                     .networkSynchronized(ByteBufCodecs.BOOL));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> GIFT_SENDER =
+            DATA_COMPONENTS.registerComponentType("gift_sender", builder -> builder
+                    .persistent(Codec.STRING)
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
     public static final DeferredItem<GiftItem> GIFT =
             ITEMS.register("gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<GiftItem> GREEN_GIFT =
+            ITEMS.register("green_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<GiftMenu>> GIFT_MENU =
             MENUS.register("gift_menu", () -> IMenuTypeExtension.create(GiftMenu::fromNetwork));
@@ -59,7 +67,10 @@ public final class ModRegistry {
                     .icon(() -> ModList.get().isLoaded("mca")
                             ? McaCompat.createWeddingRingIcon()
                             : new ItemStack(GIFT.get()))
-                    .displayItems((parameters, output) -> output.accept(GIFT.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(GIFT.get());
+                        output.accept(GREEN_GIFT.get());
+                    })
                     .build());
 
     private ModRegistry() {
