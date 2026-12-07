@@ -36,6 +36,7 @@ import fabric.net.conczin.mca.server.world.data.PlayerSaveData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -1190,11 +1191,39 @@ public final class McaCompat {
     }
 
     public static void sendPartnerTagsTo(ServerPlayer player) {
+        purgeBrokenBabies(player);
         syncPartnerTagsIfNeeded(player.server, false);
         ServerPlayNetworking.send(player, new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS)));
         player.server.getPlayerList().broadcastAll(
                 new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, player)
         );
+    }
+
+    public static void purgeBrokenBabies(ServerPlayer player) {
+        boolean changed = false;
+        int size = player.getInventory().getContainerSize();
+        for (int i = 0; i < size; i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (isBrokenBabyItem(stack)) {
+                player.getInventory().setItem(i, ItemStack.EMPTY);
+                changed = true;
+            }
+        }
+        if (changed) {
+            player.inventoryMenu.broadcastChanges();
+        }
+    }
+
+    private static boolean isBrokenBabyItem(ItemStack stack) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof BabyItem)) {
+            return false;
+        }
+        CompoundTag root = stack.getTag();
+        if (root == null) {
+            return false;
+        }
+        return root.contains("baby", Tag.TAG_COMPOUND)
+                && !root.getCompound("baby").contains("child", Tag.TAG_COMPOUND);
     }
 
     public static void syncPartnerTagsIfNeeded(MinecraftServer server, boolean forceSendToAll) {
@@ -1226,6 +1255,9 @@ public final class McaCompat {
 
     public static void tick(MinecraftServer server) {
         if (server.getTickCount() % 20 == 0) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                purgeBrokenBabies(player);
+            }
             syncPartnerTagsIfNeeded(server, false);
         }
         if (server.getTickCount() % PROXIMITY_HEARTS_INTERVAL_TICKS == 0) {
