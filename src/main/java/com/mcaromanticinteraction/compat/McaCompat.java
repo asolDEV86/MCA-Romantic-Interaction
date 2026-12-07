@@ -234,6 +234,8 @@ public final class McaCompat {
             case MCA_ADOPT_BOY -> completeDebugProcreation(sender, fakeSpouse, true, Gender.MALE);
             case MCA_KISS -> performKiss(sender, fakeSpouse, mannequin);
             case MCA_BREAK_UP -> performBreakUp(sender, fakeSpouse);
+            case MCA_DEBUG_ADD_POINTS -> BabyCooldownData.addRelationshipPoints(sender.server, sender.getUUID(), mannequin.getUUID(), 10);
+            case MCA_DEBUG_SUB_POINTS -> BabyCooldownData.addRelationshipPoints(sender.server, sender.getUUID(), mannequin.getUUID(), -10);
             case MCA_DIVORCE -> {
                 if (!areMarriedToEntity(sender, mannequin.getUUID())) {
                     sender.sendSystemMessage(

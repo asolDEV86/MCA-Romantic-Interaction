@@ -684,7 +684,8 @@ public class InteractionTest {
                         selfHasDivorcePapers,
                         targetHasDivorcePapers,
                         relationshipPoints,
-                        BabyCooldownData.MAX_RELATIONSHIP_POINTS
+                        BabyCooldownData.MAX_RELATIONSHIP_POINTS,
+                        isDebugPlayer(target)
                 )
         );
     }

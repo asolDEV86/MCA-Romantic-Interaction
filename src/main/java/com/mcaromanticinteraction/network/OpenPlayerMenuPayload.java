@@ -41,7 +41,8 @@ public record OpenPlayerMenuPayload(
         boolean selfHasDivorcePapers,
         boolean targetHasDivorcePapers,
         int relationshipPoints,
-        int relationshipMaxPoints
+        int relationshipMaxPoints,
+        boolean isDebugTarget
 ) implements CustomPacketPayload {
     public static final Type<OpenPlayerMenuPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "open_player_menu"));
@@ -74,6 +75,7 @@ public record OpenPlayerMenuPayload(
                 ByteBufCodecs.BOOL.encode(buf, payload.targetHasDivorcePapers());
                 ByteBufCodecs.VAR_INT.encode(buf, payload.relationshipPoints());
                 ByteBufCodecs.VAR_INT.encode(buf, payload.relationshipMaxPoints());
+                ByteBufCodecs.BOOL.encode(buf, payload.isDebugTarget());
             },
             buf -> new OpenPlayerMenuPayload(
                     UUIDUtil.STREAM_CODEC.decode(buf),
@@ -101,7 +103,8 @@ public record OpenPlayerMenuPayload(
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf)
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf)
             )
     );
 

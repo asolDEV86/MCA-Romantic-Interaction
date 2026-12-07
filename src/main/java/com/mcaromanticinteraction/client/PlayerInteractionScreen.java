@@ -95,8 +95,9 @@ public class PlayerInteractionScreen extends Screen {
     private final boolean showDivorce;
     private final boolean selfHasDivorcePapers;
     private final boolean targetHasDivorcePapers;
-    private final int relationshipPoints;
+    private int relationshipPoints;
     private final int relationshipMaxPoints;
+    private final boolean isDebugTarget;
     private int progressionBarY = -1;
     private final ItemStack bouquetStack;
     private final ItemStack engagementRingStack;
@@ -140,7 +141,8 @@ public class PlayerInteractionScreen extends Screen {
             boolean selfHasDivorcePapers,
             boolean targetHasDivorcePapers,
             int relationshipPoints,
-            int relationshipMaxPoints
+            int relationshipMaxPoints,
+            boolean isDebugTarget
     ) {
         super(Component.literal("Romantic Interaction"));
         this.targetUuid = targetUuid;
@@ -169,6 +171,7 @@ public class PlayerInteractionScreen extends Screen {
         this.targetHasDivorcePapers = targetHasDivorcePapers;
         this.relationshipPoints = relationshipPoints;
         this.relationshipMaxPoints = Math.max(1, relationshipMaxPoints);
+        this.isDebugTarget = isDebugTarget;
         boolean mcaLoaded = ModList.get().isLoaded("mca");
         this.bouquetStack = mcaLoaded
                 ? McaClientCompat.createBouquetStack()
@@ -211,7 +214,8 @@ public class PlayerInteractionScreen extends Screen {
                 payload.selfHasDivorcePapers(),
                 payload.targetHasDivorcePapers(),
                 payload.relationshipPoints(),
-                payload.relationshipMaxPoints()
+                payload.relationshipMaxPoints(),
+                payload.isDebugTarget()
         ));
     }
 
@@ -355,6 +359,22 @@ public class PlayerInteractionScreen extends Screen {
                 currentY += NORMAL_STEP;
             }
         }
+
+        if (this.isDebugTarget && this.showCoupleActions) {
+            this.addRenderableWidget(Button.builder(
+                    Component.literal("-"),
+                    b -> adjustDebugPoints(-10, Action.MCA_DEBUG_SUB_POINTS)
+            ).bounds(this.width - 52, 10, 20, 20).build());
+            this.addRenderableWidget(Button.builder(
+                    Component.literal("+"),
+                    b -> adjustDebugPoints(10, Action.MCA_DEBUG_ADD_POINTS)
+            ).bounds(this.width - 28, 10, 20, 20).build());
+        }
+    }
+
+    private void adjustDebugPoints(int delta, Action action) {
+        this.relationshipPoints = Math.max(0, Math.min(this.relationshipMaxPoints, this.relationshipPoints + delta));
+        PacketDistributor.sendToServer(new PlayerInteractionPayload(this.targetUuid, action));
     }
 
     private void selectOption(Action action) {
