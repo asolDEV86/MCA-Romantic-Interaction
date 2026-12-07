@@ -40,9 +40,6 @@ public record OpenPlayerMenuPayload(
         boolean showDivorce,
         boolean selfHasDivorcePapers,
         boolean targetHasDivorcePapers,
-        int relationshipPoints,
-        int relationshipMaxPoints,
-        boolean isDebugTarget,
         boolean selfHasDiamond
 ) implements CustomPacketPayload {
     public static final Type<OpenPlayerMenuPayload> TYPE =
@@ -74,9 +71,6 @@ public record OpenPlayerMenuPayload(
                 ByteBufCodecs.BOOL.encode(buf, payload.showDivorce());
                 ByteBufCodecs.BOOL.encode(buf, payload.selfHasDivorcePapers());
                 ByteBufCodecs.BOOL.encode(buf, payload.targetHasDivorcePapers());
-                ByteBufCodecs.VAR_INT.encode(buf, payload.relationshipPoints());
-                ByteBufCodecs.VAR_INT.encode(buf, payload.relationshipMaxPoints());
-                ByteBufCodecs.BOOL.encode(buf, payload.isDebugTarget());
                 ByteBufCodecs.BOOL.encode(buf, payload.selfHasDiamond());
             },
             buf -> new OpenPlayerMenuPayload(
@@ -103,9 +97,6 @@ public record OpenPlayerMenuPayload(
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf)
             )

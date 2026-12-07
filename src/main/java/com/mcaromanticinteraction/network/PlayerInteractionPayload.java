@@ -46,9 +46,7 @@ public record PlayerInteractionPayload(UUID targetUuid, Action action) implement
             if (!ModList.get().isLoaded("mca")) {
                 return;
             }
-            if (payload.action() != Action.MCA_DEBUG_ADD_POINTS && payload.action() != Action.MCA_DEBUG_SUB_POINTS) {
-                InteractionTest.endInteractionSession(sender.getUUID(), payload.targetUuid());
-            }
+            InteractionTest.endInteractionSession(sender.getUUID(), payload.targetUuid());
             ServerPlayer target = sender.server.getPlayerList().getPlayer(payload.targetUuid());
             if (target != null) {
                 if (target == sender || target.level() != sender.level()
@@ -87,9 +85,7 @@ public record PlayerInteractionPayload(UUID targetUuid, Action action) implement
         MCA_KISS,
         MCA_GIFT_DIAMOND,
         MCA_DIVORCE,
-        MCA_BREAK_UP,
-        MCA_DEBUG_ADD_POINTS,
-        MCA_DEBUG_SUB_POINTS;
+        MCA_BREAK_UP;
 
         public static Action fromId(int id) {
             Action[] values = values();

@@ -99,10 +99,6 @@ public class PlayerInteractionScreen extends Screen {
     private final boolean selfHasDivorcePapers;
     private final boolean targetHasDivorcePapers;
     private final boolean selfHasDiamond;
-    private int relationshipPoints;
-    private final int relationshipMaxPoints;
-    private final boolean isDebugTarget;
-    private int progressionBarY = -1;
     private final ItemStack diamondStack = new ItemStack(Items.DIAMOND);
     private int giftButtonRightX = -1;
     private int giftButtonY = -1;
@@ -147,9 +143,6 @@ public class PlayerInteractionScreen extends Screen {
             boolean showDivorce,
             boolean selfHasDivorcePapers,
             boolean targetHasDivorcePapers,
-            int relationshipPoints,
-            int relationshipMaxPoints,
-            boolean isDebugTarget,
             boolean selfHasDiamond
     ) {
         super(Component.literal("Romantic Interaction"));
@@ -177,9 +170,6 @@ public class PlayerInteractionScreen extends Screen {
         this.showDivorce = showDivorce;
         this.selfHasDivorcePapers = selfHasDivorcePapers;
         this.targetHasDivorcePapers = targetHasDivorcePapers;
-        this.relationshipPoints = relationshipPoints;
-        this.relationshipMaxPoints = Math.max(1, relationshipMaxPoints);
-        this.isDebugTarget = isDebugTarget;
         this.selfHasDiamond = selfHasDiamond;
         boolean mcaLoaded = ModList.get().isLoaded("mca");
         this.bouquetStack = mcaLoaded
@@ -222,9 +212,6 @@ public class PlayerInteractionScreen extends Screen {
                 payload.showDivorce(),
                 payload.selfHasDivorcePapers(),
                 payload.targetHasDivorcePapers(),
-                payload.relationshipPoints(),
-                payload.relationshipMaxPoints(),
-                payload.isDebugTarget(),
                 payload.selfHasDiamond()
         ));
     }
@@ -348,9 +335,7 @@ public class PlayerInteractionScreen extends Screen {
         }
 
         int buttonX = (this.width - BUTTON_WIDTH) / 2;
-        int minTop = TITLE_Y + TITLE_HEIGHT + (this.showCoupleActions ? 32 : 12);
-        int currentY = Math.max(minTop, (this.height - totalHeight) / 2);
-        this.progressionBarY = this.showCoupleActions ? (currentY - 16) : -1;
+        int currentY = Math.max(TITLE_Y + TITLE_HEIGHT + 12, (this.height - totalHeight) / 2);
 
         for (OptionEntry entry : options) {
             Button button = Button.builder(
@@ -383,22 +368,6 @@ public class PlayerInteractionScreen extends Screen {
                 currentY += NORMAL_STEP;
             }
         }
-
-        if (this.isDebugTarget && this.showCoupleActions && !this.showDivorce) {
-            this.addRenderableWidget(Button.builder(
-                    Component.literal("-"),
-                    b -> adjustDebugPoints(-10, Action.MCA_DEBUG_SUB_POINTS)
-            ).bounds(this.width - 52, 10, 20, 20).build());
-            this.addRenderableWidget(Button.builder(
-                    Component.literal("+"),
-                    b -> adjustDebugPoints(10, Action.MCA_DEBUG_ADD_POINTS)
-            ).bounds(this.width - 28, 10, 20, 20).build());
-        }
-    }
-
-    private void adjustDebugPoints(int delta, Action action) {
-        this.relationshipPoints = Math.max(0, Math.min(this.relationshipMaxPoints, this.relationshipPoints + delta));
-        PacketDistributor.sendToServer(new PlayerInteractionPayload(this.targetUuid, action));
     }
 
     private void selectOption(Action action) {
@@ -453,7 +422,6 @@ public class PlayerInteractionScreen extends Screen {
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         renderTitleImage(guiGraphics);
-        renderProgressionBar(guiGraphics);
         renderDisabledReasons(guiGraphics);
         renderBouquetIndicator(guiGraphics, mouseX, mouseY);
         renderEngageRingIndicator(guiGraphics, mouseX, mouseY);
@@ -475,66 +443,6 @@ public class PlayerInteractionScreen extends Screen {
                     ? "screen.mcaromanticinteraction.gift.diamond_ok"
                     : "screen.mcaromanticinteraction.gift.diamond_missing";
             guiGraphics.renderTooltip(this.font, Component.translatable(key), mouseX, mouseY);
-        }
-    }
-
-    private void renderProgressionBar(GuiGraphics guiGraphics) {
-        if (!this.showCoupleActions || this.progressionBarY < 0) {
-            return;
-        }
-        int barWidth = 160;
-        int barHeight = 8;
-        int barX = (this.width - barWidth) / 2;
-        int barY = this.progressionBarY;
-
-        float ratio;
-        int fillWidth;
-        int percent;
-        Component label;
-        int labelColor;
-
-        if (this.showDivorce) {
-            ratio = 1.0f;
-            fillWidth = barWidth;
-            percent = 100;
-            label = Component.translatable("screen.mcaromanticinteraction.progression.happily_married");
-            labelColor = 0xFFFFE699;
-        } else {
-            ratio = Math.max(0.0f, Math.min(1.0f, this.relationshipPoints / (float) this.relationshipMaxPoints));
-            fillWidth = Math.round(barWidth * ratio);
-            percent = Math.round(ratio * 100.0f);
-
-            String rankKey;
-            if (percent >= 100) {
-                rankKey = "screen.mcaromanticinteraction.progression.rank_5";
-            } else if (percent >= 80) {
-                rankKey = "screen.mcaromanticinteraction.progression.rank_4";
-            } else if (percent >= 50) {
-                rankKey = "screen.mcaromanticinteraction.progression.rank_3";
-            } else if (percent >= 20) {
-                rankKey = "screen.mcaromanticinteraction.progression.rank_2";
-            } else {
-                rankKey = "screen.mcaromanticinteraction.progression.rank_1";
-            }
-
-            label = Component.translatable(
-                    "screen.mcaromanticinteraction.progression.label",
-                    this.relationshipPoints,
-                    this.relationshipMaxPoints,
-                    Component.translatable(rankKey)
-            );
-            labelColor = 0xFFFFB3CF;
-        }
-        guiGraphics.drawCenteredString(this.font, label, this.width / 2, barY - 11, labelColor);
-
-        // Outer border and dark track
-        guiGraphics.fill(barX - 1, barY - 1, barX + barWidth + 1, barY + barHeight + 1, 0xFF1A0D14);
-        guiGraphics.fill(barX, barY, barX + barWidth, barY + barHeight, 0xFF331B27);
-        if (fillWidth > 0) {
-            int fillColor = percent >= 100 ? 0xFFFFC14D : 0xFFFF4D8D;
-            int highlightColor = percent >= 100 ? 0xFFFFE699 : 0xFFFF99C2;
-            guiGraphics.fill(barX, barY, barX + fillWidth, barY + barHeight, fillColor);
-            guiGraphics.fill(barX, barY, barX + fillWidth, barY + 2, highlightColor);
         }
     }
 

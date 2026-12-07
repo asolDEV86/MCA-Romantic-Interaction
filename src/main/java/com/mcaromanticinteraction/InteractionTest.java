@@ -59,7 +59,6 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.SleepFinishedTimeEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -420,13 +419,6 @@ public class InteractionTest {
     }
 
     @SubscribeEvent
-    public void onSleepFinished(SleepFinishedTimeEvent event) {
-        if (ModList.get().isLoaded("mca") && event.getLevel() instanceof ServerLevel serverLevel) {
-            McaCompat.onSleepFinished(serverLevel);
-        }
-    }
-
-    @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         ACTIVE_INTERACTION_BY_INITIATOR.clear();
         ACTIVE_INTERACTION_BY_TARGET.clear();
@@ -605,26 +597,17 @@ public class InteractionTest {
             }
         }
 
-        int relationshipPoints = BabyCooldownData.getRelationshipPoints(
-                serverPlayer.server,
-                serverPlayer.getUUID(),
-                target.getUUID()
-        );
-
         boolean showEngage = mcaLoaded && datingTogether && !engagedTogether && !marriedTogether;
         boolean selfHasEngagementRing = mcaLoaded && McaCompat.hasEngagementRing(serverPlayer);
         boolean targetHasEngagementRing = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasEngagementRing(targetPlayer));
-        boolean engageHasBond = relationshipPoints >= BabyCooldownData.THRESHOLD_ENGAGE;
-        boolean engageEnabled = showEngage && !senderMarried && !targetMarried && engageHasBond && selfHasEngagementRing && targetHasEngagementRing;
+        boolean engageEnabled = showEngage && !senderMarried && !targetMarried && selfHasEngagementRing && targetHasEngagementRing;
         String engageDisabledKey = "";
         if (showEngage && !engageEnabled) {
             if (senderMarried) {
                 engageDisabledKey = "screen.mcaromanticinteraction.reason.self_married";
             } else if (targetMarried) {
                 engageDisabledKey = "screen.mcaromanticinteraction.reason.target_married";
-            } else if (!engageHasBond) {
-                engageDisabledKey = "screen.mcaromanticinteraction.reason.need_bond_engage";
             } else {
                 engageDisabledKey = "screen.mcaromanticinteraction.reason.need_engagement_ring";
             }
@@ -634,16 +617,13 @@ public class InteractionTest {
         boolean selfHasRing = mcaLoaded && McaCompat.hasWeddingRing(serverPlayer);
         boolean targetHasRing = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasWeddingRing(targetPlayer));
-        boolean marryHasBond = relationshipPoints >= BabyCooldownData.THRESHOLD_MARRY;
-        boolean marryEnabled = showMarry && !senderMarried && !targetMarried && marryHasBond && selfHasRing && targetHasRing;
+        boolean marryEnabled = showMarry && !senderMarried && !targetMarried && selfHasRing && targetHasRing;
         String marryDisabledKey = "";
         if (showMarry && !marryEnabled) {
             if (senderMarried) {
                 marryDisabledKey = "screen.mcaromanticinteraction.reason.self_married";
             } else if (targetMarried) {
                 marryDisabledKey = "screen.mcaromanticinteraction.reason.target_married";
-            } else if (!marryHasBond) {
-                marryDisabledKey = "screen.mcaromanticinteraction.reason.need_bond_marry";
             } else {
                 marryDisabledKey = "screen.mcaromanticinteraction.reason.need_wedding_ring";
             }
@@ -691,9 +671,6 @@ public class InteractionTest {
                         marriedTogether,
                         selfHasDivorcePapers,
                         targetHasDivorcePapers,
-                        relationshipPoints,
-                        BabyCooldownData.MAX_RELATIONSHIP_POINTS,
-                        isDebugPlayer(target),
                         selfHasDiamond
                 )
         );
