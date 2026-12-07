@@ -91,6 +91,7 @@ public class InteractionTest {
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_TARGET = new HashMap<>();
 
     public InteractionTest(IEventBus modEventBus, ModContainer modContainer) {
+        ModRegistry.register(modEventBus);
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(new CelebrationManager());
         modEventBus.addListener(this::registerPayloads);

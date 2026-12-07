@@ -1,0 +1,63 @@
+/*
+ * MCA Romantic Interaction
+ * Copyright (C) 2026 asoldev
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+package com.mcaromanticinteraction;
+
+import com.mcaromanticinteraction.item.GiftItem;
+import com.mcaromanticinteraction.menu.GiftMenu;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModRegistry {
+    public static final DeferredRegister.Items ITEMS =
+            DeferredRegister.createItems(InteractionTest.MODID);
+    public static final DeferredRegister.DataComponents DATA_COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, InteractionTest.MODID);
+    public static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, InteractionTest.MODID);
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> GIFT_SEALED =
+            DATA_COMPONENTS.registerComponentType("gift_sealed", builder -> builder
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL));
+
+    public static final DeferredItem<GiftItem> GIFT =
+            ITEMS.register("gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<GiftMenu>> GIFT_MENU =
+            MENUS.register("gift_menu", () -> IMenuTypeExtension.create(GiftMenu::fromNetwork));
+
+    private ModRegistry() {
+    }
+
+    public static void register(IEventBus modEventBus) {
+        ITEMS.register(modEventBus);
+        DATA_COMPONENTS.register(modEventBus);
+        MENUS.register(modEventBus);
+        modEventBus.addListener(ModRegistry::addCreative);
+    }
+
+    private static void addCreative(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES
+                || event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            event.accept(GIFT.get());
+        }
+    }
+}

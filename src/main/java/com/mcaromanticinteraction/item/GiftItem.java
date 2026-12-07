@@ -1,0 +1,162 @@
+/*
+ * MCA Romantic Interaction
+ * Copyright (C) 2026 asoldev
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+package com.mcaromanticinteraction.item;
+
+import com.mcaromanticinteraction.ModRegistry;
+import com.mcaromanticinteraction.menu.GiftMenu;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.Level;
+
+public class GiftItem extends Item {
+    public GiftItem(Properties properties) {
+        super(properties);
+    }
+
+    public static boolean isSealed(ItemStack stack) {
+        return Boolean.TRUE.equals(stack.get(ModRegistry.GIFT_SEALED.get()));
+    }
+
+    public static void setSealed(ItemStack stack, boolean sealed) {
+        stack.set(ModRegistry.GIFT_SEALED.get(), sealed);
+    }
+
+    public static NonNullList<ItemStack> getContents(ItemStack stack, int size) {
+        NonNullList<ItemStack> items = NonNullList.withSize(size, ItemStack.EMPTY);
+        ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        contents.copyInto(items);
+        return items;
+    }
+
+    public static void setContents(ItemStack stack, NonNullList<ItemStack> items) {
+        stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide) {
+            return InteractionResultHolder.sidedSuccess(stack, true);
+        }
+
+        if (isSealed(stack)) {
+            ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+            List<ItemStack> itemsToGive = new ArrayList<>();
+            for (ItemStack contained : contents.nonEmptyItemsCopy()) {
+                if (!contained.isEmpty()) {
+                    itemsToGive.add(contained);
+                }
+            }
+
+            // Consume the gift first so the player's hand slot becomes available if the inventory is nearly full.
+            stack.shrink(1);
+            for (ItemStack giftPart : itemsToGive) {
+                if (!player.getInventory().add(giftPart)) {
+                    player.drop(giftPart, false);
+                }
+            }
+
+            level.playSound(
+                    null,
+                    player.getX(),
+                    player.getY(),
+                    player.getZ(),
+                    SoundEvents.BUNDLE_DROP_CONTENTS,
+                    SoundSource.PLAYERS,
+                    1.0F,
+                    1.0F
+            );
+            level.playSound(
+                    null,
+                    player.getX(),
+                    player.getY(),
+                    player.getZ(),
+                    SoundEvents.EXPERIENCE_ORB_PICKUP,
+                    SoundSource.PLAYERS,
+                    0.65F,
+                    1.15F
+            );
+
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.displayClientMessage(
+                        Component.translatable("message.mcaromanticinteraction.gift.opened")
+                                .withStyle(ChatFormatting.GOLD),
+                        true
+                );
+            }
+            return InteractionResultHolder.consume(stack);
+        }
+
+        if (player instanceof ServerPlayer serverPlayer) {
+            int lockedPlayerSlot = hand == InteractionHand.MAIN_HAND
+                    ? player.getInventory().selected
+                    : Inventory.SLOT_OFFHAND;
+            serverPlayer.openMenu(
+                    new SimpleMenuProvider(
+                            (containerId, playerInventory, p) ->
+                                    new GiftMenu(containerId, playerInventory, lockedPlayerSlot),
+                            Component.translatable("screen.mcaromanticinteraction.gift.title")
+                    ),
+                    buf -> buf.writeVarInt(lockedPlayerSlot)
+            );
+        }
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            List<Component> tooltipComponents,
+            TooltipFlag tooltipFlag
+    ) {
+        if (isSealed(stack)) {
+            tooltipComponents.add(
+                    Component.translatable("item.mcaromanticinteraction.gift.tooltip.sealed")
+                            .withStyle(ChatFormatting.GOLD)
+            );
+            return;
+        }
+
+        tooltipComponents.add(
+                Component.translatable("item.mcaromanticinteraction.gift.tooltip.unsealed")
+                        .withStyle(ChatFormatting.GRAY)
+        );
+        ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        int occupiedSlots = 0;
+        for (ItemStack contained : contents.nonEmptyItems()) {
+            if (!contained.isEmpty()) {
+                occupiedSlots++;
+            }
+        }
+        if (occupiedSlots > 0) {
+            tooltipComponents.add(
+                    Component.translatable("item.mcaromanticinteraction.gift.tooltip.count", occupiedSlots, GiftMenu.GIFT_SLOTS)
+                            .withStyle(ChatFormatting.YELLOW)
+            );
+        }
+    }
+}

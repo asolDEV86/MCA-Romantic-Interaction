@@ -145,5 +145,14 @@
   "message.mcaromanticinteraction.mca.gift_diamond_target": "%s gifted you a Diamond ♥",
   "screen.mcaromanticinteraction.option.interact": "Interact",
   "screen.mcaromanticinteraction.option.back": "Back",
-  "screen.mcaromanticinteraction.interact.title": "Interact with %s"
+  "screen.mcaromanticinteraction.interact.title": "Interact with %s",
+  "item.mcaromanticinteraction.gift": "Gift",
+  "item.mcaromanticinteraction.gift.tooltip.unsealed": "Open — Right-click to pack items",
+  "item.mcaromanticinteraction.gift.tooltip.sealed": "Sealed — Right-click to open",
+  "item.mcaromanticinteraction.gift.tooltip.count": "Contents: %s/%s slots",
+  "screen.mcaromanticinteraction.gift.title": "Gift",
+  "screen.mcaromanticinteraction.gift.seal": "Seal Gift",
+  "message.mcaromanticinteraction.gift.empty_seal": "Put at least one item inside before sealing the gift.",
+  "message.mcaromanticinteraction.gift.sealed": "Gift sealed! You can now give it to another player.",
+  "message.mcaromanticinteraction.gift.opened": "You opened the gift!"
 }

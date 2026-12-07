@@ -6,6 +6,7 @@ import com.mcaromanticinteraction.client.CoupleInteractScreen;
 import com.mcaromanticinteraction.client.DivorceDemandScreen;
 import com.mcaromanticinteraction.client.DivorcePaymentScreen;
 import com.mcaromanticinteraction.client.DivorceSignatureScreen;
+import com.mcaromanticinteraction.client.GiftScreen;
 import com.mcaromanticinteraction.client.HoldInteractHandler;
 import com.mcaromanticinteraction.client.MarriageSurnameConfirmScreen;
 import com.mcaromanticinteraction.client.MarriageSurnameScreen;
@@ -24,6 +25,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
@@ -52,6 +54,7 @@ public class InteractionTestClient {
         InteractionTest.setClientPartnerInitialLookup(PartnerTagClientCache::getInitial);
         InteractionTest.setClientSurnameLookup(PartnerTagClientCache::getSurname);
         modEventBus.addListener(this::registerGuiLayers);
+        modEventBus.addListener(this::registerMenuScreens);
         if (ModList.get().isLoaded("mca")) {
             NeoForge.EVENT_BUS.addListener(McaClientCompat::onItemTooltip);
             NeoForge.EVENT_BUS.addListener(McaClientCompat::onRightClickItem);
@@ -60,6 +63,10 @@ public class InteractionTestClient {
 
     private void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(HoldInteractHandler.LAYER_ID, HoldInteractHandler::render);
+    }
+
+    private void registerMenuScreens(RegisterMenuScreensEvent event) {
+        event.register(ModRegistry.GIFT_MENU.get(), GiftScreen::new);
     }
 
     @SubscribeEvent

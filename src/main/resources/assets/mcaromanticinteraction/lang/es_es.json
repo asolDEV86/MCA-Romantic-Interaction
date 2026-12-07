@@ -137,5 +137,14 @@
   "message.mcaromanticinteraction.mca.gift_diamond_target": "%s te regaló un diamante ♥",
   "screen.mcaromanticinteraction.option.interact": "Interactuar",
   "screen.mcaromanticinteraction.option.back": "Volver",
-  "screen.mcaromanticinteraction.interact.title": "Interactuar con %s"
+  "screen.mcaromanticinteraction.interact.title": "Interactuar con %s",
+  "item.mcaromanticinteraction.gift": "Regalo",
+  "item.mcaromanticinteraction.gift.tooltip.unsealed": "Abierto — Click derecho para guardar cosas",
+  "item.mcaromanticinteraction.gift.tooltip.sealed": "Sellado — Click derecho para abrir",
+  "item.mcaromanticinteraction.gift.tooltip.count": "Contenido: %s/%s espacios",
+  "screen.mcaromanticinteraction.gift.title": "Regalo",
+  "screen.mcaromanticinteraction.gift.seal": "Sellar regalo",
+  "message.mcaromanticinteraction.gift.empty_seal": "Mete al menos un objeto antes de sellar el regalo.",
+  "message.mcaromanticinteraction.gift.sealed": "Regalo sellado. Ya puedes dárselo a otro jugador.",
+  "message.mcaromanticinteraction.gift.opened": "¡Abriste el regalo!"
 }
