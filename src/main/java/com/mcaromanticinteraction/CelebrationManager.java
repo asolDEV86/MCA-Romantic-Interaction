@@ -31,7 +31,7 @@ import org.joml.Vector3f;
 public class CelebrationManager {
     private static final int MARRIAGE_FIREWORKS_DURATION_TICKS = 40; // 2 seconds
     private static final int MARRIAGE_FIREWORKS_INTERVAL_TICKS = 8;
-    private static final int MARRIAGE_MUSIC_DURATION_TICKS = 152; // 7.6 seconds
+    private static final int MARRIAGE_MUSIC_DURATION_TICKS = 178; // 8.9 seconds
     private static final int BABY_HEARTS_DURATION_TICKS = 100; // 5 seconds
     private static final int BABY_HEARTS_INTERVAL_TICKS = 5;
 
@@ -173,37 +173,34 @@ public class CelebrationManager {
     }
 
     private static void playWeddingMusicTick(Entity entityA, Entity entityB, int tick) {
-        // Minecraft-style Bridal Chorus (note-block pitches in F#3..F#5, 0..24) over 7.6 seconds (152 ticks).
+        // Classic "tun, tun-tu-ruuu | tun, tun-tu-ruuu" Bridal Chorus (note-block pitches 0..24) over 8.9 seconds.
         int leadNote = -1;
         int harmonyNote = -1;
         boolean chime = false;
 
         switch (tick) {
-            // Phrase 1: C4 -> F4, F4, F4
+            // Phrase 1: "tun, tun-tu-ruuu" (C4 | F4 F4 F4)
             case 0 -> { leadNote = 6; harmonyNote = 1; }
-            case 10 -> { leadNote = 11; harmonyNote = 6; }
-            case 17 -> leadNote = 11;
-            case 23 -> { leadNote = 11; harmonyNote = 6; chime = true; }
-            // Phrase 2: C4 -> G4, E4, F4
-            case 38 -> { leadNote = 6; harmonyNote = 1; }
-            case 48 -> { leadNote = 13; harmonyNote = 10; }
-            case 55 -> leadNote = 10;
-            case 61 -> { leadNote = 11; harmonyNote = 6; chime = true; }
-            // Phrase 3: C4 -> F4, A#4, A4, G4, F4, E4, F4, G4
-            case 76 -> { leadNote = 6; harmonyNote = 1; }
-            case 84 -> { leadNote = 11; harmonyNote = 6; }
-            case 90 -> { leadNote = 16; harmonyNote = 11; chime = true; }
-            case 98 -> leadNote = 15;
-            case 104 -> { leadNote = 13; harmonyNote = 10; }
-            case 110 -> leadNote = 11;
-            case 116 -> leadNote = 10;
-            case 122 -> { leadNote = 11; harmonyNote = 6; }
-            case 128 -> { leadNote = 13; harmonyNote = 10; }
-            // Finale: A4 -> C5 -> B4 -> C5 major chord
-            case 134 -> { leadNote = 15; harmonyNote = 11; }
-            case 140 -> { leadNote = 18; harmonyNote = 13; chime = true; }
-            case 145 -> leadNote = 17;
-            case 150 -> { leadNote = 18; harmonyNote = 10; chime = true; }
+            case 14 -> { leadNote = 11; harmonyNote = 6; }
+            case 24 -> leadNote = 11;
+            case 28 -> { leadNote = 11; harmonyNote = 6; chime = true; }
+            // Phrase 2: "tun, tun-tu-ruuu" (C4 | G4 E4 F4)
+            case 50 -> { leadNote = 6; harmonyNote = 1; }
+            case 64 -> { leadNote = 13; harmonyNote = 10; }
+            case 74 -> leadNote = 10;
+            case 78 -> { leadNote = 11; harmonyNote = 6; chime = true; }
+            // Phrase 3: Rising turnaround to finale
+            case 100 -> { leadNote = 6; harmonyNote = 1; }
+            case 112 -> { leadNote = 11; harmonyNote = 6; }
+            case 120 -> { leadNote = 16; harmonyNote = 11; chime = true; }
+            case 128 -> { leadNote = 15; harmonyNote = 10; }
+            case 136 -> leadNote = 13;
+            case 142 -> leadNote = 11;
+            case 148 -> leadNote = 10;
+            case 154 -> { leadNote = 11; harmonyNote = 6; }
+            case 160 -> { leadNote = 13; harmonyNote = 10; }
+            case 168 -> { leadNote = 15; harmonyNote = 11; }
+            case 176 -> { leadNote = 18; harmonyNote = 10; chime = true; }
             default -> { return; }
         }
 
@@ -211,7 +208,7 @@ public class CelebrationManager {
         if (entityB != null && (entityA == null || entityB.level() != entityA.level() || entityA.distanceToSqr(entityB) > 576.0)) {
             playWeddingChordAt(entityB, leadNote, harmonyNote, chime);
         }
-        if (tick == 150) {
+        if (tick == 176) {
             playNoteAt(entityA, SoundEvents.NOTE_BLOCK_CHIME.value(), 22, 0.85f);
             if (entityB != null && (entityA == null || entityB.level() != entityA.level() || entityA.distanceToSqr(entityB) > 576.0)) {
                 playNoteAt(entityB, SoundEvents.NOTE_BLOCK_CHIME.value(), 22, 0.85f);
@@ -289,23 +286,23 @@ public class CelebrationManager {
 
     private static void spawnCelebrationFirework(ServerLevel level, Entity target) {
         ItemStack rocketStack = new ItemStack(Items.FIREWORK_ROCKET);
-        rocketStack.set(net.minecraft.core.component.DataComponents.FIREWORKS, new Fireworks(1, List.of()));
+        rocketStack.set(net.minecraft.core.component.DataComponents.FIREWORKS, new Fireworks(2, List.of()));
 
-        double offsetX = (level.random.nextDouble() - 0.5) * 2.0;
-        double offsetZ = (level.random.nextDouble() - 0.5) * 2.0;
-        double startX = target.getX() + offsetX;
-        double startY = target.getY() + 2.0;
-        double startZ = target.getZ() + offsetZ;
+        double angle = level.random.nextDouble() * Math.PI * 2.0;
+        double radius = 3.0 + level.random.nextDouble() * 4.5;
+        double startX = target.getX() + Math.cos(angle) * radius;
+        double startY = target.getY() + 0.5;
+        double startZ = target.getZ() + Math.sin(angle) * radius;
         FireworkRocketEntity rocket = new FireworkRocketEntity(level, startX, startY, startZ, rocketStack);
         level.addFreshEntity(rocket);
         PENDING_HEART_BURSTS.add(new PendingHeartBurst(
                 level.dimension(),
                 rocket.getUUID(),
                 startX,
-                startY + 6.5,
+                startY + 14.0,
                 startZ,
                 Math.toRadians(target.getYRot()),
-                14
+                26
         ));
     }
 
@@ -330,7 +327,7 @@ public class CelebrationManager {
 
         double cosYaw = Math.cos(burst.yawRadians);
         double sinYaw = Math.sin(burst.yawRadians);
-        double scale = 0.085;
+        double scale = 0.12;
         int points = 36;
         for (int i = 0; i < points; i++) {
             double t = (2.0 * Math.PI * i) / points;
