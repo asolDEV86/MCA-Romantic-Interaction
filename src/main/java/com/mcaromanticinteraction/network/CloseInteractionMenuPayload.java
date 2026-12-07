@@ -2,29 +2,35 @@ package com.mcaromanticinteraction.network;
 
 import com.mcaromanticinteraction.InteractionTest;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * Sent from server to client to close the interaction menu if the target moved too far away.
  */
-public record CloseInteractionMenuPayload() implements CustomPacketPayload {
+public record CloseInteractionMenuPayload() implements FabricPacket {
     public static final CloseInteractionMenuPayload INSTANCE = new CloseInteractionMenuPayload();
 
-    public static final Type<CloseInteractionMenuPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "close_interaction_menu"));
-
-    public static final StreamCodec<ByteBuf, CloseInteractionMenuPayload> STREAM_CODEC =
-            StreamCodec.unit(INSTANCE);
+    public static final PacketType<CloseInteractionMenuPayload> TYPE = PacketType.create(
+            new ResourceLocation(InteractionTest.MODID, "close_interaction_menu"),
+            CloseInteractionMenuPayload::read
+    );
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PacketType<?> getType() {
         return TYPE;
     }
 
-    public static void handleOnClient(CloseInteractionMenuPayload payload) {
+    @Override
+    public void write(FriendlyByteBuf buf) {}
+
+    public static CloseInteractionMenuPayload read(FriendlyByteBuf buf) {
+        return INSTANCE;
+    }
+
+    public void handleOnClient() {
         InteractionTest.handleCloseInteractionMenuClient();
     }
 }

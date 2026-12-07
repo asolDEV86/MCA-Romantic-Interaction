@@ -31,7 +31,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
  */
 public class DivorceSignatureScreen extends Screen {
     private static final ResourceLocation PAPER_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "textures/gui/divorce_paper.png");
+            new ResourceLocation(InteractionTest.MODID, "textures/gui/divorce_paper.png");
 
     private static final int TEX_SIZE = 64;
     private static final int PAPER_SCALE = 3;
@@ -150,12 +150,8 @@ public class DivorceSignatureScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTransparentBackground(guiGraphics);
-    }
-
-    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         int visibleTopY = this.paperY + VISIBLE_TOP_TEX_Y * PAPER_SCALE;

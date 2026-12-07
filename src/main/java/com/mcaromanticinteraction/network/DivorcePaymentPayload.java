@@ -4,11 +4,9 @@ import java.util.UUID;
 
 import com.mcaromanticinteraction.InteractionTest;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -19,28 +17,35 @@ public record DivorcePaymentPayload(
         String spouseName,
         int diamondAmount,
         int timeoutSeconds
-) implements CustomPacketPayload {
-    public static final Type<DivorcePaymentPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "divorce_payment"));
-
-    public static final StreamCodec<ByteBuf, DivorcePaymentPayload> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC,
-            DivorcePaymentPayload::spouseUuid,
-            ByteBufCodecs.STRING_UTF8,
-            DivorcePaymentPayload::spouseName,
-            ByteBufCodecs.VAR_INT,
-            DivorcePaymentPayload::diamondAmount,
-            ByteBufCodecs.VAR_INT,
-            DivorcePaymentPayload::timeoutSeconds,
-            DivorcePaymentPayload::new
+) implements FabricPacket {
+    public static final PacketType<DivorcePaymentPayload> TYPE = PacketType.create(
+            new ResourceLocation(InteractionTest.MODID, "divorce_payment"),
+            DivorcePaymentPayload::read
     );
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PacketType<?> getType() {
         return TYPE;
     }
 
-    public static void handleOnClient(DivorcePaymentPayload payload) {
-        InteractionTest.handleDivorcePaymentClient(payload);
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeUUID(this.spouseUuid);
+        buf.writeUtf(this.spouseName);
+        buf.writeVarInt(this.diamondAmount);
+        buf.writeVarInt(this.timeoutSeconds);
+    }
+
+    public static DivorcePaymentPayload read(FriendlyByteBuf buf) {
+        return new DivorcePaymentPayload(
+                buf.readUUID(),
+                buf.readUtf(),
+                buf.readVarInt(),
+                buf.readVarInt()
+        );
+    }
+
+    public void handleOnClient() {
+        InteractionTest.handleDivorcePaymentClient(this);
     }
 }

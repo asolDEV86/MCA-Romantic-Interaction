@@ -33,7 +33,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
@@ -161,29 +160,34 @@ public class InteractionTest implements ModInitializer {
     }
 
     private void registerPayloads() {
-        PayloadTypeRegistry.playC2S().register(PlayerInteractionPayload.TYPE, PlayerInteractionPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(PartnerRequestResponsePayload.TYPE, PartnerRequestResponsePayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(DivorceOfferResponsePayload.TYPE, DivorceOfferResponsePayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(DivorcePaymentResponsePayload.TYPE, DivorcePaymentResponsePayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(DivorceSignatureSubmitPayload.TYPE, DivorceSignatureSubmitPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(RequestPlayerMenuPayload.TYPE, RequestPlayerMenuPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(EndPlayerInteractionPayload.TYPE, EndPlayerInteractionPayload.STREAM_CODEC);
-
-        PayloadTypeRegistry.playS2C().register(CloseInteractionMenuPayload.TYPE, CloseInteractionMenuPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(OpenPlayerMenuPayload.TYPE, OpenPlayerMenuPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(PartnerRequestPayload.TYPE, PartnerRequestPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(DivorceOfferPayload.TYPE, DivorceOfferPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(DivorcePaymentPayload.TYPE, DivorcePaymentPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(DivorceSignaturePayload.TYPE, DivorceSignaturePayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(PartnerTagsPayload.TYPE, PartnerTagsPayload.STREAM_CODEC);
-
-        ServerPlayNetworking.registerGlobalReceiver(PlayerInteractionPayload.TYPE, PlayerInteractionPayload::handleOnServer);
-        ServerPlayNetworking.registerGlobalReceiver(PartnerRequestResponsePayload.TYPE, PartnerRequestResponsePayload::handleOnServer);
-        ServerPlayNetworking.registerGlobalReceiver(DivorceOfferResponsePayload.TYPE, DivorceOfferResponsePayload::handleOnServer);
-        ServerPlayNetworking.registerGlobalReceiver(DivorcePaymentResponsePayload.TYPE, DivorcePaymentResponsePayload::handleOnServer);
-        ServerPlayNetworking.registerGlobalReceiver(DivorceSignatureSubmitPayload.TYPE, DivorceSignatureSubmitPayload::handleOnServer);
-        ServerPlayNetworking.registerGlobalReceiver(RequestPlayerMenuPayload.TYPE, RequestPlayerMenuPayload::handleOnServer);
-        ServerPlayNetworking.registerGlobalReceiver(EndPlayerInteractionPayload.TYPE, EndPlayerInteractionPayload::handleOnServer);
+        ServerPlayNetworking.registerGlobalReceiver(
+                PlayerInteractionPayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player)
+        );
+        ServerPlayNetworking.registerGlobalReceiver(
+                PartnerRequestResponsePayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player)
+        );
+        ServerPlayNetworking.registerGlobalReceiver(
+                DivorceOfferResponsePayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player)
+        );
+        ServerPlayNetworking.registerGlobalReceiver(
+                DivorcePaymentResponsePayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player)
+        );
+        ServerPlayNetworking.registerGlobalReceiver(
+                DivorceSignatureSubmitPayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player)
+        );
+        ServerPlayNetworking.registerGlobalReceiver(
+                RequestPlayerMenuPayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player)
+        );
+        ServerPlayNetworking.registerGlobalReceiver(
+                EndPlayerInteractionPayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player)
+        );
     }
 
     private void onServerTick(MinecraftServer server) {

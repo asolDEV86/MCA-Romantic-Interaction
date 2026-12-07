@@ -3,44 +3,42 @@ package com.mcaromanticinteraction.network;
 import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.compat.McaCompat;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from client to server when the player finishes drawing their divorce signature.
  */
-public record DivorceSignatureSubmitPayload(String spouseName, byte[] compressedSignature) implements CustomPacketPayload {
-    public static final Type<DivorceSignatureSubmitPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "divorce_signature_submit"));
+public record DivorceSignatureSubmitPayload(String spouseName, byte[] compressedSignature) implements FabricPacket {
+    public static final PacketType<DivorceSignatureSubmitPayload> TYPE = PacketType.create(
+            new ResourceLocation(InteractionTest.MODID, "divorce_signature_submit"),
+            DivorceSignatureSubmitPayload::read
+    );
 
     private static final int MAX_COMPRESSED_BYTES = 16384;
 
-    public static final StreamCodec<ByteBuf, DivorceSignatureSubmitPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8,
-            DivorceSignatureSubmitPayload::spouseName,
-            ByteBufCodecs.byteArray(MAX_COMPRESSED_BYTES),
-            DivorceSignatureSubmitPayload::compressedSignature,
-            DivorceSignatureSubmitPayload::new
-    );
-
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PacketType<?> getType() {
         return TYPE;
     }
 
-    public static void handleOnServer(DivorceSignatureSubmitPayload payload, ServerPlayNetworking.Context context) {
-        context.server().execute(() -> {
-            ServerPlayer sender = context.player();
-            if (!FabricLoader.getInstance().isModLoaded("mca") || payload.compressedSignature().length == 0) {
-                return;
-            }
-            McaCompat.applyDivorceSignature(sender, payload.spouseName(), payload.compressedSignature());
-        });
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeUtf(this.spouseName);
+        buf.writeByteArray(this.compressedSignature);
+    }
+
+    public static DivorceSignatureSubmitPayload read(FriendlyByteBuf buf) {
+        return new DivorceSignatureSubmitPayload(buf.readUtf(), buf.readByteArray(MAX_COMPRESSED_BYTES));
+    }
+
+    public void handleOnServer(ServerPlayer sender) {
+        if (FabricLoader.getInstance().isModLoaded("mca") && this.compressedSignature.length > 0) {
+            McaCompat.applyDivorceSignature(sender, this.spouseName, this.compressedSignature);
+        }
     }
 }

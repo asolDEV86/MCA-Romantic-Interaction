@@ -17,6 +17,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -44,9 +45,7 @@ public class PlayerInteractionScreen extends Screen {
     private static final int RING_BOX_PAIR_GAP = 4;
 
     private static final ResourceLocation TITLE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "textures/gui/title.png");
-    private static final ResourceLocation BUTTON_SPRITE =
-            ResourceLocation.withDefaultNamespace("widget/button");
+            new ResourceLocation(InteractionTest.MODID, "textures/gui/title.png");
 
     private record OptionEntry(Component label, Runnable onPress, boolean enabled, Component disabledReason) {}
 
@@ -378,12 +377,8 @@ public class PlayerInteractionScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTransparentBackground(guiGraphics);
-    }
-
-    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         renderTitleImage(guiGraphics);
         renderDisabledReasons(guiGraphics);
@@ -481,7 +476,7 @@ public class PlayerInteractionScreen extends Screen {
     }
 
     private static void renderItemStatusBox(GuiGraphics guiGraphics, int x, int y, ItemStack stack, boolean hasItem) {
-        guiGraphics.blitSprite(BUTTON_SPRITE, x, y, RING_BOX_SIZE, RING_BOX_SIZE);
+        guiGraphics.blitNineSliced(AbstractWidget.WIDGETS_LOCATION, x, y, RING_BOX_SIZE, RING_BOX_SIZE, 4, 200, 20, 0, 66);
         guiGraphics.renderItem(stack, x + 2, y + 2);
 
         guiGraphics.pose().pushPose();

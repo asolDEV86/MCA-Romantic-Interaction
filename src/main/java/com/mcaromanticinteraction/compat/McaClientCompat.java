@@ -4,21 +4,16 @@ import java.util.List;
 
 import com.mcaromanticinteraction.client.DivorceSignatureScreen;
 
-import net.conczin.mca.item.BabyItem;
-import net.conczin.mca.item.components.BabyParentsComponent;
-import net.conczin.mca.registry.DataComponentsMCA;
-import net.conczin.mca.registry.ItemsMCA;
+import fabric.net.conczin.mca.item.BabyItem;
+import fabric.net.conczin.mca.item.ItemsMCA;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 /**
@@ -28,36 +23,32 @@ public final class McaClientCompat {
     private McaClientCompat() {}
 
     public static ItemStack createDisplayBabyStack(boolean female) {
-        return new ItemStack(female ? ItemsMCA.BABY_GIRL : ItemsMCA.BABY_BOY);
+        return new ItemStack(female ? ItemsMCA.BABY_GIRL.get() : ItemsMCA.BABY_BOY.get());
     }
 
     public static ItemStack createEngagementRingStack() {
-        return new ItemStack(ItemsMCA.ENGAGEMENT_RING);
+        return new ItemStack(ItemsMCA.ENGAGEMENT_RING.get());
     }
 
     public static ItemStack createWeddingRingStack() {
-        return new ItemStack(ItemsMCA.WEDDING_RING);
+        return new ItemStack(ItemsMCA.WEDDING_RING.get());
     }
 
     public static ItemStack createDivorcePapersStack() {
-        return new ItemStack(ItemsMCA.DIVORCE_PAPERS);
+        return new ItemStack(ItemsMCA.DIVORCE_PAPERS.get());
     }
 
     public static ItemStack createBouquetStack() {
-        return new ItemStack(ItemsMCA.BOUQUET);
+        return new ItemStack(ItemsMCA.BOUQUET.get());
     }
 
     public static InteractionResultHolder<ItemStack> onUseItem(Player player, Level level, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide() || !stack.is(ItemsMCA.DIVORCE_PAPERS)) {
+        if (!level.isClientSide() || !stack.is(ItemsMCA.DIVORCE_PAPERS.get())) {
             return InteractionResultHolder.pass(stack);
         }
-        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-        if (customData == null) {
-            return InteractionResultHolder.pass(stack);
-        }
-        CompoundTag tag = customData.copyTag();
-        if (!tag.contains(McaCompat.TAG_DIVORCE_SIGNATURE)) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(McaCompat.TAG_DIVORCE_SIGNATURE)) {
             return InteractionResultHolder.pass(stack);
         }
         byte[] signature = tag.getByteArray(McaCompat.TAG_DIVORCE_SIGNATURE);
@@ -68,14 +59,13 @@ public final class McaClientCompat {
 
     public static void onItemTooltip(
             ItemStack stack,
-            Item.TooltipContext tooltipContext,
             TooltipFlag tooltipFlag,
             List<Component> lines
     ) {
-        if (stack.is(ItemsMCA.DIVORCE_PAPERS)) {
-            CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-            if (customData != null && customData.copyTag().contains(McaCompat.TAG_DIVORCE_SIGNATURE)) {
-                String spouse = customData.copyTag().getString(McaCompat.TAG_DIVORCE_SPOUSE);
+        if (stack.is(ItemsMCA.DIVORCE_PAPERS.get())) {
+            CompoundTag tag = stack.getTag();
+            if (tag != null && tag.contains(McaCompat.TAG_DIVORCE_SIGNATURE)) {
+                String spouse = tag.getString(McaCompat.TAG_DIVORCE_SPOUSE);
                 lines.add(
                         Component.translatable("tooltip.mcaromanticinteraction.signed_divorce_papers", spouse)
                                 .withStyle(ChatFormatting.GRAY)
@@ -83,34 +73,31 @@ public final class McaClientCompat {
             }
             return;
         }
-        if (stack.is(ItemsMCA.WEDDING_RING)
-                || stack.is(ItemsMCA.WEDDING_RING_RG)
-                || stack.is(ItemsMCA.ENGAGEMENT_RING)
-                || stack.is(ItemsMCA.ENGAGEMENT_RING_RG)) {
-            CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-            if (customData != null) {
-                CompoundTag tag = customData.copyTag();
-                if (tag.contains(McaCompat.TAG_MARRIED_PARTNER_A) && tag.contains(McaCompat.TAG_MARRIED_PARTNER_B)) {
-                    String partnerA = tag.getString(McaCompat.TAG_MARRIED_PARTNER_A);
-                    String partnerB = tag.getString(McaCompat.TAG_MARRIED_PARTNER_B);
-                    lines.add(
-                            Component.translatable("tooltip.mcaromanticinteraction.married_ring", partnerA, partnerB)
-                                    .withStyle(ChatFormatting.LIGHT_PURPLE)
-                    );
-                }
+        if (stack.is(ItemsMCA.WEDDING_RING.get())
+                || stack.is(ItemsMCA.WEDDING_RING_RG.get())
+                || stack.is(ItemsMCA.ENGAGEMENT_RING.get())
+                || stack.is(ItemsMCA.ENGAGEMENT_RING_RG.get())) {
+            CompoundTag tag = stack.getTag();
+            if (tag != null && tag.contains(McaCompat.TAG_MARRIED_PARTNER_A) && tag.contains(McaCompat.TAG_MARRIED_PARTNER_B)) {
+                String partnerA = tag.getString(McaCompat.TAG_MARRIED_PARTNER_A);
+                String partnerB = tag.getString(McaCompat.TAG_MARRIED_PARTNER_B);
+                lines.add(
+                        Component.translatable("tooltip.mcaromanticinteraction.married_ring", partnerA, partnerB)
+                                .withStyle(ChatFormatting.LIGHT_PURPLE)
+                );
             }
             return;
         }
         if (!(stack.getItem() instanceof BabyItem)) {
             return;
         }
-        BabyParentsComponent parents = stack.get(DataComponentsMCA.BABY_PARENTS);
-        if (parents == null) {
+        CompoundTag babyTag = stack.getTag();
+        if (babyTag == null) {
             return;
         }
 
-        replaceParentLine(lines, "item.mca.baby.mother", parents.motherName());
-        replaceParentLine(lines, "item.mca.baby.father", parents.fatherName());
+        replaceParentLine(lines, "item.mca.baby.mother", babyTag.getString("motherName"));
+        replaceParentLine(lines, "item.mca.baby.father", babyTag.getString("fatherName"));
     }
 
     private static void replaceParentLine(List<Component> tooltip, String translationKey, String parentLabel) {

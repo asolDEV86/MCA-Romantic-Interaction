@@ -6,31 +6,35 @@ import java.util.UUID;
 
 import com.mcaromanticinteraction.InteractionTest;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * Syncs married players' partner initials to clients for nametag display.
  */
-public record PartnerTagsPayload(Map<UUID, String> initials) implements CustomPacketPayload {
-    public static final Type<PartnerTagsPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "partner_tags"));
-
-    public static final StreamCodec<ByteBuf, PartnerTagsPayload> STREAM_CODEC =
-            ByteBufCodecs.<ByteBuf, UUID, String, Map<UUID, String>>map(
-                            HashMap::new, UUIDUtil.STREAM_CODEC, ByteBufCodecs.STRING_UTF8)
-                    .map(PartnerTagsPayload::new, PartnerTagsPayload::initials);
+public record PartnerTagsPayload(Map<UUID, String> initials) implements FabricPacket {
+    public static final PacketType<PartnerTagsPayload> TYPE = PacketType.create(
+            new ResourceLocation(InteractionTest.MODID, "partner_tags"),
+            PartnerTagsPayload::read
+    );
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PacketType<?> getType() {
         return TYPE;
     }
 
-    public static void handleOnClient(PartnerTagsPayload payload) {
-        InteractionTest.handlePartnerTagsClient(payload);
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeMap(this.initials, FriendlyByteBuf::writeUUID, FriendlyByteBuf::writeUtf);
+    }
+
+    public static PartnerTagsPayload read(FriendlyByteBuf buf) {
+        return new PartnerTagsPayload(buf.readMap(HashMap::new, FriendlyByteBuf::readUUID, FriendlyByteBuf::readUtf));
+    }
+
+    public void handleOnClient() {
+        InteractionTest.handlePartnerTagsClient(this);
     }
 }

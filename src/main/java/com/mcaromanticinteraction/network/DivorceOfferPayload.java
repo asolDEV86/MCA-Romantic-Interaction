@@ -4,34 +4,36 @@ import java.util.UUID;
 
 import com.mcaromanticinteraction.InteractionTest;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * Sent from server to the spouse so they can choose 0..64 diamonds to accept the divorce.
  */
-public record DivorceOfferPayload(UUID requesterUuid, String requesterName) implements CustomPacketPayload {
-    public static final Type<DivorceOfferPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "divorce_offer"));
-
-    public static final StreamCodec<ByteBuf, DivorceOfferPayload> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC,
-            DivorceOfferPayload::requesterUuid,
-            ByteBufCodecs.STRING_UTF8,
-            DivorceOfferPayload::requesterName,
-            DivorceOfferPayload::new
+public record DivorceOfferPayload(UUID requesterUuid, String requesterName) implements FabricPacket {
+    public static final PacketType<DivorceOfferPayload> TYPE = PacketType.create(
+            new ResourceLocation(InteractionTest.MODID, "divorce_offer"),
+            DivorceOfferPayload::read
     );
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PacketType<?> getType() {
         return TYPE;
     }
 
-    public static void handleOnClient(DivorceOfferPayload payload) {
-        InteractionTest.handleDivorceOfferClient(payload);
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeUUID(this.requesterUuid);
+        buf.writeUtf(this.requesterName);
+    }
+
+    public static DivorceOfferPayload read(FriendlyByteBuf buf) {
+        return new DivorceOfferPayload(buf.readUUID(), buf.readUtf());
+    }
+
+    public void handleOnClient() {
+        InteractionTest.handleDivorceOfferClient(this);
     }
 }

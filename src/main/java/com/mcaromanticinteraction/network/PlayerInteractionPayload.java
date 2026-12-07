@@ -5,70 +5,68 @@ import java.util.UUID;
 import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.compat.McaCompat;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from client to server when a player picks an option in the player interaction screen.
  */
-public record PlayerInteractionPayload(UUID targetUuid, Action action) implements CustomPacketPayload {
-    public static final Type<PlayerInteractionPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "player_interaction"));
-
-    public static final StreamCodec<ByteBuf, PlayerInteractionPayload> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC,
-            PlayerInteractionPayload::targetUuid,
-            ByteBufCodecs.VAR_INT.map(Action::fromId, Action::ordinal),
-            PlayerInteractionPayload::action,
-            PlayerInteractionPayload::new
+public record PlayerInteractionPayload(UUID targetUuid, Action action) implements FabricPacket {
+    public static final PacketType<PlayerInteractionPayload> TYPE = PacketType.create(
+            new ResourceLocation(InteractionTest.MODID, "player_interaction"),
+            PlayerInteractionPayload::read
     );
 
     private static final double MAX_INTERACT_DISTANCE_SQR = 64.0;
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PacketType<?> getType() {
         return TYPE;
     }
 
-    public static void handleOnServer(PlayerInteractionPayload payload, ServerPlayNetworking.Context context) {
-        context.server().execute(() -> {
-            ServerPlayer sender = context.player();
-            if (!FabricLoader.getInstance().isModLoaded("mca")) {
-                return;
-            }
-            InteractionTest.endInteractionSession(sender.getUUID(), payload.targetUuid());
-            ServerPlayer target = sender.server.getPlayerList().getPlayer(payload.targetUuid());
-            if (target != null) {
-                if (target == sender || target.level() != sender.level()
-                        || sender.distanceToSqr(target) > MAX_INTERACT_DISTANCE_SQR) {
-                    return;
-                }
-                switch (payload.action()) {
-                    case MCA_DECLARE -> McaCompat.sendDeclareRequest(sender, target);
-                    case MCA_ENGAGE -> McaCompat.sendEngageRequest(sender, target);
-                    case MCA_MARRY -> McaCompat.sendMarriageRequest(sender, target);
-                    case MCA_PROCREATE -> McaCompat.sendProcreateRequest(sender, target);
-                    case MCA_ADOPT_GIRL -> McaCompat.sendAdoptRequest(sender, target, true);
-                    case MCA_ADOPT_BOY -> McaCompat.sendAdoptRequest(sender, target, false);
-                    case MCA_KISS -> McaCompat.performKiss(sender, target);
-                    case MCA_DIVORCE -> McaCompat.sendDivorceRequest(sender, target);
-                }
-                return;
-            }
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeUUID(this.targetUuid);
+        buf.writeVarInt(this.action.ordinal());
+    }
 
-            Entity entity = sender.serverLevel().getEntity(payload.targetUuid());
-            if (InteractionTest.isDebugPlayer(entity) && sender.distanceToSqr(entity) <= MAX_INTERACT_DISTANCE_SQR) {
-                McaCompat.handleDebugMannequinAction(sender, entity, payload.action());
+    public static PlayerInteractionPayload read(FriendlyByteBuf buf) {
+        return new PlayerInteractionPayload(buf.readUUID(), Action.fromId(buf.readVarInt()));
+    }
+
+    public void handleOnServer(ServerPlayer sender) {
+        if (!FabricLoader.getInstance().isModLoaded("mca")) {
+            return;
+        }
+        InteractionTest.endInteractionSession(sender.getUUID(), this.targetUuid);
+        ServerPlayer target = sender.server.getPlayerList().getPlayer(this.targetUuid);
+        if (target != null) {
+            if (target == sender || target.level() != sender.level()
+                    || sender.distanceToSqr(target) > MAX_INTERACT_DISTANCE_SQR) {
+                return;
             }
-        });
+            switch (this.action) {
+                case MCA_DECLARE -> McaCompat.sendDeclareRequest(sender, target);
+                case MCA_ENGAGE -> McaCompat.sendEngageRequest(sender, target);
+                case MCA_MARRY -> McaCompat.sendMarriageRequest(sender, target);
+                case MCA_PROCREATE -> McaCompat.sendProcreateRequest(sender, target);
+                case MCA_ADOPT_GIRL -> McaCompat.sendAdoptRequest(sender, target, true);
+                case MCA_ADOPT_BOY -> McaCompat.sendAdoptRequest(sender, target, false);
+                case MCA_KISS -> McaCompat.performKiss(sender, target);
+                case MCA_DIVORCE -> McaCompat.sendDivorceRequest(sender, target);
+            }
+            return;
+        }
+
+        Entity entity = sender.serverLevel().getEntity(this.targetUuid);
+        if (InteractionTest.isDebugPlayer(entity) && sender.distanceToSqr(entity) <= MAX_INTERACT_DISTANCE_SQR) {
+            McaCompat.handleDebugMannequinAction(sender, entity, this.action);
+        }
     }
 
     public enum Action {

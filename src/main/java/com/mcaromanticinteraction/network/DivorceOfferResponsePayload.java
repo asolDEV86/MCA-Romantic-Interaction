@@ -5,50 +5,47 @@ import java.util.UUID;
 import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.compat.McaCompat;
 
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 /**
  * Sent from the spouse's client to the server with their diamond demand (0..64) or rejection.
  */
 public record DivorceOfferResponsePayload(UUID requesterUuid, boolean accepted, int diamondAmount)
-        implements CustomPacketPayload {
-    public static final Type<DivorceOfferResponsePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "divorce_offer_response"));
-
-    public static final StreamCodec<ByteBuf, DivorceOfferResponsePayload> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC,
-            DivorceOfferResponsePayload::requesterUuid,
-            ByteBufCodecs.BOOL,
-            DivorceOfferResponsePayload::accepted,
-            ByteBufCodecs.VAR_INT,
-            DivorceOfferResponsePayload::diamondAmount,
-            DivorceOfferResponsePayload::new
+        implements FabricPacket {
+    public static final PacketType<DivorceOfferResponsePayload> TYPE = PacketType.create(
+            new ResourceLocation(InteractionTest.MODID, "divorce_offer_response"),
+            DivorceOfferResponsePayload::read
     );
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
+    public PacketType<?> getType() {
         return TYPE;
     }
 
-    public static void handleOnServer(DivorceOfferResponsePayload payload, ServerPlayNetworking.Context context) {
-        context.server().execute(() -> {
-            ServerPlayer responder = context.player();
-            if (FabricLoader.getInstance().isModLoaded("mca")) {
-                McaCompat.handleDivorceOfferResponse(
-                        responder,
-                        payload.requesterUuid(),
-                        payload.accepted(),
-                        payload.diamondAmount()
-                );
-            }
-        });
+    @Override
+    public void write(FriendlyByteBuf buf) {
+        buf.writeUUID(this.requesterUuid);
+        buf.writeBoolean(this.accepted);
+        buf.writeVarInt(this.diamondAmount);
+    }
+
+    public static DivorceOfferResponsePayload read(FriendlyByteBuf buf) {
+        return new DivorceOfferResponsePayload(buf.readUUID(), buf.readBoolean(), buf.readVarInt());
+    }
+
+    public void handleOnServer(ServerPlayer responder) {
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
+            McaCompat.handleDivorceOfferResponse(
+                    responder,
+                    this.requesterUuid,
+                    this.accepted,
+                    this.diamondAmount
+            );
+        }
     }
 }

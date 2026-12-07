@@ -5,7 +5,6 @@ import java.util.UUID;
 import com.mcaromanticinteraction.InteractionTest;
 import com.mcaromanticinteraction.network.RequestPlayerMenuPayload;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +18,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
  */
 public final class HoldInteractHandler {
     public static final ResourceLocation LAYER_ID =
-            ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "hold_interact_ring");
+            new ResourceLocation(InteractionTest.MODID, "hold_interact_ring");
 
     private static final int REQUIRED_TICKS = 10; // 0.5 seconds at 20 TPS
     private static final int MAX_RADIUS = 18;
@@ -67,7 +66,7 @@ public final class HoldInteractHandler {
         }
     }
 
-    public static void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphics guiGraphics, float tickDelta) {
         if (heldTargetUuid == null || heldTicks <= 0 || triggeredForCurrentHold) {
             return;
         }
@@ -76,7 +75,7 @@ public final class HoldInteractHandler {
             return;
         }
 
-        float partialTick = mc.isPaused() ? 0.0f : deltaTracker.getGameTimeDeltaPartialTick(true);
+        float partialTick = mc.isPaused() ? 0.0f : tickDelta;
         float progress = Mth.clamp((heldTicks + partialTick) / (float) REQUIRED_TICKS, 0.0f, 1.0f);
         int radius = Math.round(Mth.lerp(progress, MAX_RADIUS, MIN_RADIUS));
 

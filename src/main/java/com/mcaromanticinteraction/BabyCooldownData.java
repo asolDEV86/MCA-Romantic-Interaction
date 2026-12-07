@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -30,7 +29,8 @@ public class BabyCooldownData extends SavedData {
 
     public static BabyCooldownData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(BabyCooldownData::new, BabyCooldownData::load, null),
+                BabyCooldownData::load,
+                BabyCooldownData::new,
                 DATA_NAME
         );
     }
@@ -163,7 +163,7 @@ public class BabyCooldownData extends SavedData {
         return seconds + "s";
     }
 
-    private static BabyCooldownData load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static BabyCooldownData load(CompoundTag tag) {
         BabyCooldownData data = new BabyCooldownData();
         long now = System.currentTimeMillis();
         loadMap(tag.getCompound(TAG_COOLDOWNS), data.cooldownExpiryMs, now);
@@ -196,7 +196,7 @@ public class BabyCooldownData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         long now = System.currentTimeMillis();
         tag.put(TAG_COOLDOWNS, saveMap(this.cooldownExpiryMs, now));
         tag.put(TAG_KISS_COOLDOWNS, saveMap(this.kissCooldownExpiryMs, now));

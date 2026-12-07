@@ -47,31 +47,31 @@ public class InteractionTestClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(
                 CloseInteractionMenuPayload.TYPE,
-                (payload, context) -> context.client().execute(() -> CloseInteractionMenuPayload.handleOnClient(payload))
+                (packet, player, responseSender) -> packet.handleOnClient()
         );
         ClientPlayNetworking.registerGlobalReceiver(
                 OpenPlayerMenuPayload.TYPE,
-                (payload, context) -> context.client().execute(() -> OpenPlayerMenuPayload.handleOnClient(payload))
+                (packet, player, responseSender) -> packet.handleOnClient()
         );
         ClientPlayNetworking.registerGlobalReceiver(
                 PartnerRequestPayload.TYPE,
-                (payload, context) -> context.client().execute(() -> PartnerRequestPayload.handleOnClient(payload))
+                (packet, player, responseSender) -> packet.handleOnClient()
         );
         ClientPlayNetworking.registerGlobalReceiver(
                 DivorceOfferPayload.TYPE,
-                (payload, context) -> context.client().execute(() -> DivorceOfferPayload.handleOnClient(payload))
+                (packet, player, responseSender) -> packet.handleOnClient()
         );
         ClientPlayNetworking.registerGlobalReceiver(
                 DivorcePaymentPayload.TYPE,
-                (payload, context) -> context.client().execute(() -> DivorcePaymentPayload.handleOnClient(payload))
+                (packet, player, responseSender) -> packet.handleOnClient()
         );
         ClientPlayNetworking.registerGlobalReceiver(
                 DivorceSignaturePayload.TYPE,
-                (payload, context) -> context.client().execute(() -> DivorceSignaturePayload.handleOnClient(payload))
+                (packet, player, responseSender) -> packet.handleOnClient()
         );
         ClientPlayNetworking.registerGlobalReceiver(
                 PartnerTagsPayload.TYPE,
-                (payload, context) -> context.client().execute(() -> PartnerTagsPayload.handleOnClient(payload))
+                (packet, player, responseSender) -> packet.handleOnClient()
         );
 
         ClientTickEvents.END_CLIENT_TICK.register(HoldInteractHandler::onClientTick);

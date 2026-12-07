@@ -21,9 +21,9 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // Optional MCA Reborn integration (Fabric 1.21.1)
-    modCompileOnly files("libs/mca-fabric-7.7.36-beta.3+1.21.1.jar")
-    modLocalRuntime files("libs/mca-fabric-7.7.36-beta.3+1.21.1.jar")
+    // Required MCA Reborn integration (Fabric 1.20.1)
+    modCompileOnly files("libs/mca-fabric-1.20.1-compile.jar")
+    modLocalRuntime files("libs/mca-fabric-1.20.1-compile.jar")
 }
 
 processResources {
@@ -46,13 +46,13 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 21
+    it.options.release = 17
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
 jar {
