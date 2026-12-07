@@ -127,5 +127,12 @@
   "message.mcaromanticinteraction.mca.surname_choosing": "%s está eligiendo el apellido familiar...",
   "message.mcaromanticinteraction.mca.surname_waiting": "Esperando a que %s confirme el apellido \"%s\"...",
   "message.mcaromanticinteraction.mca.surname_rejected_self": "Rechazaste el apellido propuesto. Siguen comprometidos.",
-  "message.mcaromanticinteraction.mca.surname_rejected_other": "%s no estuvo de acuerdo con el apellido. Siguen comprometidos."
+  "message.mcaromanticinteraction.mca.surname_rejected_other": "%s no estuvo de acuerdo con el apellido. Siguen comprometidos.",
+  "screen.mcaromanticinteraction.option.break_up": "Terminar relación",
+  "screen.mcaromanticinteraction.break_up.title": "¿Terminar la relación?",
+  "screen.mcaromanticinteraction.break_up.warning": "Se perderá todo el progreso en pareja con %s para ambos.",
+  "screen.mcaromanticinteraction.break_up.confirm": "Terminar",
+  "screen.mcaromanticinteraction.break_up.cancel": "Cancelar",
+  "message.mcaromanticinteraction.mca.break_up_sender": "Terminaste tu relación con %s. Se perdió el progreso de vínculo.",
+  "message.mcaromanticinteraction.mca.break_up_target": "%s terminó la relación contigo. Se perdió el progreso de vínculo."
 }

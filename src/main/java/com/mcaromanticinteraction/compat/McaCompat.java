@@ -233,6 +233,7 @@ public final class McaCompat {
             case MCA_ADOPT_GIRL -> completeDebugProcreation(sender, fakeSpouse, true, Gender.FEMALE);
             case MCA_ADOPT_BOY -> completeDebugProcreation(sender, fakeSpouse, true, Gender.MALE);
             case MCA_KISS -> performKiss(sender, fakeSpouse, mannequin);
+            case MCA_BREAK_UP -> performBreakUp(sender, fakeSpouse);
             case MCA_DIVORCE -> {
                 if (!areMarriedToEntity(sender, mannequin.getUUID())) {
                     sender.sendSystemMessage(
@@ -427,6 +428,43 @@ public final class McaCompat {
                 female ? RequestType.ADOPT_GIRL : RequestType.ADOPT_BOY,
                 "message.mcaromanticinteraction.mca.adopt_sent"
         );
+    }
+
+    public static void performBreakUp(ServerPlayer sender, ServerPlayer target) {
+        if (PlayerSaveData.get(sender).isMarriedTo(target.getUUID())) {
+            return;
+        }
+        boolean dating = BabyCooldownData.areDating(sender.server, sender.getUUID(), target.getUUID());
+        boolean engaged = BabyCooldownData.areEngaged(sender.server, sender.getUUID(), target.getUUID());
+        if (!dating && !engaged) {
+            return;
+        }
+
+        PENDING_REQUESTS.remove(sender.getUUID());
+        PENDING_REQUESTS.remove(target.getUUID());
+        PENDING_SURNAME_CHOICE.remove(sender.getUUID());
+        PENDING_SURNAME_CHOICE.remove(target.getUUID());
+        PENDING_SURNAME_APPROVAL.remove(sender.getUUID());
+        PENDING_SURNAME_APPROVAL.remove(target.getUUID());
+
+        BabyCooldownData.clearDating(sender.server, sender.getUUID(), target.getUUID());
+        BabyCooldownData.clearRelationshipPoints(sender.server, sender.getUUID(), target.getUUID());
+
+        String targetLabel = target instanceof FakePlayer
+                ? target.getName().getString()
+                : getResolvedName(target);
+        sendMessageIfReal(
+                sender,
+                Component.translatable("message.mcaromanticinteraction.mca.break_up_sender", targetLabel)
+                        .withStyle(ChatFormatting.RED)
+        );
+        sendMessageIfReal(
+                target,
+                Component.translatable("message.mcaromanticinteraction.mca.break_up_target", sender.getDisplayName())
+                        .withStyle(ChatFormatting.RED)
+        );
+        playPrivateSound(sender, SoundEvents.VILLAGER_NO, 0.7f, 0.9f);
+        playPrivateSound(target, SoundEvents.VILLAGER_NO, 0.7f, 0.9f);
     }
 
     public static void performKiss(ServerPlayer sender, ServerPlayer target) {

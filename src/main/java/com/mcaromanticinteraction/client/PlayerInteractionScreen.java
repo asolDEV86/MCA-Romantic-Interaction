@@ -66,6 +66,8 @@ public class PlayerInteractionScreen extends Screen {
             Component.translatable("screen.mcaromanticinteraction.option.kiss");
     private static final Component DIVORCE_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.divorce").withStyle(ChatFormatting.RED);
+    private static final Component BREAK_UP_LABEL =
+            Component.translatable("screen.mcaromanticinteraction.option.break_up").withStyle(ChatFormatting.RED);
     private static final Component NOT_MARRIED_REASON =
             Component.translatable("screen.mcaromanticinteraction.reason.not_married");
 
@@ -298,6 +300,16 @@ public class PlayerInteractionScreen extends Screen {
                         () -> selectOption(Action.MCA_DIVORCE),
                         bothHavePapers,
                         divorceReason
+                ));
+            } else if (this.showCoupleActions) {
+                options.add(new OptionEntry(
+                        BREAK_UP_LABEL,
+                        () -> {
+                            this.transitioningToAdoptScreen = true;
+                            Minecraft.getInstance().setScreen(new BreakUpConfirmScreen(this.targetUuid, this.targetName));
+                        },
+                        true,
+                        null
                 ));
             }
         }

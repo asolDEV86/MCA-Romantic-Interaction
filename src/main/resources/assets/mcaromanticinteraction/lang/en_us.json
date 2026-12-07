@@ -135,5 +135,12 @@
   "message.mcaromanticinteraction.mca.surname_choosing": "%s is choosing the family surname...",
   "message.mcaromanticinteraction.mca.surname_waiting": "Waiting for %s to confirm the surname \"%s\"...",
   "message.mcaromanticinteraction.mca.surname_rejected_self": "You declined the proposed surname. You remain engaged.",
-  "message.mcaromanticinteraction.mca.surname_rejected_other": "%s did not agree with the surname. You remain engaged."
+  "message.mcaromanticinteraction.mca.surname_rejected_other": "%s did not agree with the surname. You remain engaged.",
+  "screen.mcaromanticinteraction.option.break_up": "End Relationship",
+  "screen.mcaromanticinteraction.break_up.title": "End Relationship?",
+  "screen.mcaromanticinteraction.break_up.warning": "All relationship progression with %s will be lost for both players.",
+  "screen.mcaromanticinteraction.break_up.confirm": "End It",
+  "screen.mcaromanticinteraction.break_up.cancel": "Cancel",
+  "message.mcaromanticinteraction.mca.break_up_sender": "You ended your relationship with %s. Relationship progress was lost.",
+  "message.mcaromanticinteraction.mca.break_up_target": "%s ended the relationship with you. Relationship progress was lost."
 }
