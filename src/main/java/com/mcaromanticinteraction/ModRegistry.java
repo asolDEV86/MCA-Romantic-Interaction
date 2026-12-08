@@ -49,6 +49,9 @@ public final class ModRegistry {
                     .persistent(Codec.STRING)
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
+    public static final DeferredItem<Item> UNWRAPPED_GIFT =
+            ITEMS.register("unwrapped_gift", () -> new Item(new Item.Properties()));
+
     public static final DeferredItem<GiftItem> GIFT =
             ITEMS.register("gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
 
@@ -71,6 +74,7 @@ public final class ModRegistry {
                             ? McaCompat.createWeddingRingIcon()
                             : new ItemStack(GIFT.get()))
                     .displayItems((parameters, output) -> {
+                        output.accept(UNWRAPPED_GIFT.get());
                         output.accept(GIFT.get());
                         output.accept(GREEN_GIFT.get());
                         output.accept(WHITE_GIFT.get());
