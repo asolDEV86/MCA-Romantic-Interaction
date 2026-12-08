@@ -140,6 +140,7 @@
   "screen.mcaromanticinteraction.interact.title": "Interactuar con %s",
   "item.mcaromanticinteraction.gift": "Regalo rojo",
   "item.mcaromanticinteraction.green_gift": "Regalo verde",
+  "item.mcaromanticinteraction.white_gift": "Regalo blanco",
   "item.mcaromanticinteraction.gift.tooltip.unsealed": "Abierto — Click derecho para guardar cosas",
   "item.mcaromanticinteraction.gift.tooltip.sealed": "Sellado — Click derecho para abrir",
   "item.mcaromanticinteraction.gift.tooltip.from": "De: %s",

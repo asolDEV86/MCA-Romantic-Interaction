@@ -148,6 +148,7 @@
   "screen.mcaromanticinteraction.interact.title": "Interact with %s",
   "item.mcaromanticinteraction.gift": "Red Gift",
   "item.mcaromanticinteraction.green_gift": "Green Gift",
+  "item.mcaromanticinteraction.white_gift": "White Gift",
   "item.mcaromanticinteraction.gift.tooltip.unsealed": "Open — Right-click to pack items",
   "item.mcaromanticinteraction.gift.tooltip.sealed": "Sealed — Right-click to open",
   "item.mcaromanticinteraction.gift.tooltip.from": "From: %s",
