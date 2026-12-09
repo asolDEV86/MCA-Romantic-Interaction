@@ -74,6 +74,7 @@ public final class McaCompat {
     private record PendingDivorceOffer(UUID requesterUuid, UUID targetUuid) {}
     private record PendingDivorcePayment(UUID payerUuid, UUID receiverUuid, int diamondAmount, int expiresAtTick) {}
     private record PendingSurnameApproval(UUID proposerUuid, UUID responderUuid, String surname) {}
+    private record PendingDebugMarriage(UUID senderUuid, UUID mannequinUuid, String mannequinName, int completeAtTick) {}
 
     public static final String TAG_DIVORCE_SIGNATURE = "mcaromanticinteraction_signature";
     public static final String TAG_DIVORCE_SPOUSE = "mcaromanticinteraction_spouse";
@@ -95,6 +96,7 @@ public final class McaCompat {
     // Last partner-initial and surname maps sent to clients, used to avoid redundant syncs.
     private static final Map<UUID, String> LAST_SYNCED_INITIALS = new HashMap<>();
     private static final Map<UUID, String> LAST_SYNCED_SURNAMES = new HashMap<>();
+    private static final Map<UUID, PendingDebugMarriage> PENDING_DEBUG_MARRIAGES = new HashMap<>();
 
     private McaCompat() {}
 
@@ -237,7 +239,18 @@ public final class McaCompat {
                                     .withStyle(ChatFormatting.RED));
                     return;
                 }
-                completeMarriage(sender, fakeSpouse);
+                if (PENDING_DEBUG_MARRIAGES.containsKey(sender.getUUID())) {
+                    return;
+                }
+                setProposalPose(sender, true);
+                PENDING_DEBUG_MARRIAGES.put(
+                        sender.getUUID(),
+                        new PendingDebugMarriage(sender.getUUID(), mannequin.getUUID(), name, sender.server.getTickCount() + 45)
+                );
+                sender.sendSystemMessage(
+                        Component.translatable("message.mcaromanticinteraction.mca.proposal_sent", mannequin.getDisplayName())
+                                .withStyle(ChatFormatting.GREEN));
+                playPrivateSound(sender, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.7f, 1.1f);
             }
             case MCA_PROCREATE -> completeDebugProcreation(sender, fakeSpouse, false, null);
             case MCA_ADOPT_GIRL -> completeDebugProcreation(sender, fakeSpouse, true, Gender.FEMALE);
@@ -1510,6 +1523,26 @@ public final class McaCompat {
             }
         }
 
+        if (!PENDING_DEBUG_MARRIAGES.isEmpty()) {
+            Iterator<Map.Entry<UUID, PendingDebugMarriage>> dbgIter = PENDING_DEBUG_MARRIAGES.entrySet().iterator();
+            while (dbgIter.hasNext()) {
+                PendingDebugMarriage dbg = dbgIter.next().getValue();
+                if (currentTick < dbg.completeAtTick()) {
+                    continue;
+                }
+                dbgIter.remove();
+                ServerPlayer sender = server.getPlayerList().getPlayer(dbg.senderUuid());
+                if (sender != null) {
+                    setProposalPose(sender, false);
+                    FakePlayer fakeSpouse = FakePlayerFactory.get(
+                            sender.serverLevel(),
+                            new GameProfile(dbg.mannequinUuid(), dbg.mannequinName())
+                    );
+                    completeMarriage(sender, fakeSpouse);
+                }
+            }
+        }
+
         if (!PENDING_DIVORCE_PAYMENTS.isEmpty()) {
             Iterator<Map.Entry<UUID, PendingDivorcePayment>> payIter = PENDING_DIVORCE_PAYMENTS.entrySet().iterator();
             while (payIter.hasNext()) {
@@ -1618,6 +1651,7 @@ public final class McaCompat {
         PENDING_DIVORCE_OFFERS.clear();
         PENDING_DIVORCE_PAYMENTS.clear();
         PENDING_SIGNED_PAPERS.clear();
+        PENDING_DEBUG_MARRIAGES.clear();
         LAST_SYNCED_INITIALS.clear();
     }
 
