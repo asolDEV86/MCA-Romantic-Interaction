@@ -1674,7 +1674,7 @@ public final class McaCompat {
         ItemStack ring = active ? findWeddingRing(proposer) : ItemStack.EMPTY;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(
                 proposer,
-                new ProposalAnimationPayload(proposer.getUUID(), active, ring)
+                new ProposalAnimationPayload(proposer.getUUID(), active, proposer.getYRot(), ring)
         );
     }
 

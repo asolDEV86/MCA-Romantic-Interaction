@@ -395,7 +395,7 @@ public class InteractionTest {
         ACTIVE_TEST_POSES.put(player.getUUID(), player.server.getTickCount() + TEST_POSE_DURATION_TICKS);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(
                 player,
-                new ProposalAnimationPayload(player.getUUID(), true, ring)
+                new ProposalAnimationPayload(player.getUUID(), true, player.getYRot(), ring)
         );
         source.sendSuccess(
                 () -> Component.literal("Proposal pose active for 15 seconds.").withStyle(ChatFormatting.GREEN),
@@ -420,7 +420,7 @@ public class InteractionTest {
             if (player != null) {
                 PacketDistributor.sendToPlayersTrackingEntityAndSelf(
                         player,
-                        new ProposalAnimationPayload(player.getUUID(), false, ItemStack.EMPTY)
+                        new ProposalAnimationPayload(player.getUUID(), false, player.getYRot(), ItemStack.EMPTY)
                 );
             }
         }

@@ -21,9 +21,15 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Syncs whether a player is currently performing the kneeling marriage proposal pose and which ring they hold.
+ * Syncs whether a player is currently performing the kneeling marriage proposal pose,
+ * their locked body yaw, and which ring they hold.
  */
-public record ProposalAnimationPayload(UUID playerUuid, boolean active, ItemStack ringStack) implements CustomPacketPayload {
+public record ProposalAnimationPayload(
+        UUID playerUuid,
+        boolean active,
+        float bodyYaw,
+        ItemStack ringStack
+) implements CustomPacketPayload {
     public static final Type<ProposalAnimationPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "proposal_animation"));
 
@@ -32,6 +38,8 @@ public record ProposalAnimationPayload(UUID playerUuid, boolean active, ItemStac
             ProposalAnimationPayload::playerUuid,
             ByteBufCodecs.BOOL,
             ProposalAnimationPayload::active,
+            ByteBufCodecs.FLOAT,
+            ProposalAnimationPayload::bodyYaw,
             ItemStack.OPTIONAL_STREAM_CODEC,
             ProposalAnimationPayload::ringStack,
             ProposalAnimationPayload::new

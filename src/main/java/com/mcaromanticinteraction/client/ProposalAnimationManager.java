@@ -28,6 +28,9 @@ import net.minecraft.world.item.ItemStack;
 public final class ProposalAnimationManager {
     private static final float ENTER_DURATION_MS = 417.0f; // 0.41667s from dsds.bbmodel
     private static final float EXIT_DURATION_MS = 350.0f;
+    private static final float MAX_HEAD_YAW_OFFSET_DEG = 60.0f;
+    private static final float MIN_HEAD_PITCH_DEG = -55.0f;
+    private static final float MAX_HEAD_PITCH_DEG = 45.0f;
 
     // Target pose values derived from dsds.bbmodel
     private static final float TORSO_DROP_Y = 5.0f;
@@ -46,7 +49,7 @@ public final class ProposalAnimationManager {
     private static final float RIGHT_LEG_Z = -4.5f;
     private static final float RIGHT_LEG_X_ROT = (float) Math.toRadians(22.5);
 
-    private record AnimState(boolean active, long startTimeMs, float startWeight, ItemStack ringStack) {}
+    private record AnimState(boolean active, long startTimeMs, float startWeight, float bodyYaw, ItemStack ringStack) {}
 
     private static final Map<UUID, AnimState> STATES = new HashMap<>();
 
@@ -56,8 +59,12 @@ public final class ProposalAnimationManager {
     public static void handlePayload(ProposalAnimationPayload payload) {
         long now = Util.getMillis();
         float currentWeight = getBlendWeight(payload.playerUuid(), now);
+        AnimState previous = STATES.get(payload.playerUuid());
+        float bodyYaw = payload.active()
+                ? payload.bodyYaw()
+                : (previous != null ? previous.bodyYaw() : payload.bodyYaw());
         ItemStack ring = payload.active() ? payload.ringStack() : ItemStack.EMPTY;
-        STATES.put(payload.playerUuid(), new AnimState(payload.active(), now, currentWeight, ring));
+        STATES.put(payload.playerUuid(), new AnimState(payload.active(), now, currentWeight, bodyYaw, ring));
     }
 
     public static void clear() {
@@ -71,6 +78,46 @@ public final class ProposalAnimationManager {
         }
         AnimState state = STATES.get(mc.player.getUUID());
         return state != null && state.active();
+    }
+
+    public static void clampLocalPlayerLook(Player player) {
+        if (player == null) {
+            return;
+        }
+        AnimState state = STATES.get(player.getUUID());
+        if (state == null || !state.active()) {
+            return;
+        }
+        float anchorYaw = state.bodyYaw();
+        float yawDelta = Mth.wrapDegrees(player.getYRot() - anchorYaw);
+        float clampedDelta = Mth.clamp(yawDelta, -MAX_HEAD_YAW_OFFSET_DEG, MAX_HEAD_YAW_OFFSET_DEG);
+        float clampedYaw = anchorYaw + clampedDelta;
+        player.setYRot(clampedYaw);
+        player.yRotO = clampedYaw;
+        player.setYHeadRot(clampedYaw);
+        player.yHeadRotO = clampedYaw;
+
+        float clampedPitch = Mth.clamp(player.getXRot(), MIN_HEAD_PITCH_DEG, MAX_HEAD_PITCH_DEG);
+        player.setXRot(clampedPitch);
+        player.xRotO = clampedPitch;
+
+        player.yBodyRot = anchorYaw;
+        player.yBodyRotO = anchorYaw;
+    }
+
+    public static void lockBodyYawIfProposing(LivingEntity entity) {
+        if (!(entity instanceof Player player)) {
+            return;
+        }
+        AnimState state = STATES.get(player.getUUID());
+        if (state == null) {
+            return;
+        }
+        if (getBlendWeight(player.getUUID()) > 0.001f) {
+            float anchorYaw = state.bodyYaw();
+            player.yBodyRot = anchorYaw;
+            player.yBodyRotO = anchorYaw;
+        }
     }
 
     public static ItemStack getRingStack(UUID playerUuid) {
@@ -143,10 +190,14 @@ public final class ProposalAnimationManager {
         float headTiltZ = 0.028f * breathSecondary;
         float headNodX = 0.018f * Mth.cos(t * 2.1f);
 
+        float maxHeadYawRad = (float) Math.toRadians(MAX_HEAD_YAW_OFFSET_DEG);
+        float clampedHeadYRot = Mth.clamp(model.head.yRot, -maxHeadYawRad, maxHeadYawRad);
+
         model.head.x = Mth.lerp(w, model.head.x, 0.0f);
         model.head.y = Mth.lerp(w, model.head.y, torsoY);
         model.head.z = Mth.lerp(w, model.head.z, -0.35f);
         model.head.xRot = Mth.lerp(w, model.head.xRot, model.head.xRot + headNodX);
+        model.head.yRot = Mth.lerp(w, model.head.yRot, clampedHeadYRot);
         model.head.zRot = Mth.lerp(w, model.head.zRot, headTiltZ);
 
         model.body.x = Mth.lerp(w, model.body.x, 0.0f);
