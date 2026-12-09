@@ -89,8 +89,10 @@ public class InteractionTest {
     private static Function<UUID, String> clientSurnameLookup = uuid -> "";
 
     public static final double MAX_INTERACT_DISTANCE_SQR = 64.0;
+    private static final int TEST_POSE_DURATION_TICKS = 15 * 20;
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_INITIATOR = new HashMap<>();
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_TARGET = new HashMap<>();
+    private static final Map<UUID, Integer> ACTIVE_TEST_POSES = new HashMap<>();
 
     public InteractionTest(IEventBus modEventBus, ModContainer modContainer) {
         ModRegistry.register(modEventBus);
@@ -292,6 +294,7 @@ public class InteractionTest {
         if (ModList.get().isLoaded("mca")) {
             McaCompat.tick(server);
         }
+        tickTestPoses(server);
         if (server.getTickCount() % 5 == 0) {
             tickInteractionSessions(server);
         }
@@ -366,6 +369,8 @@ public class InteractionTest {
                                 .executes(ctx -> spawnDebugPlayer(ctx.getSource(), true)))
                         .then(Commands.literal("playerm")
                                 .executes(ctx -> spawnDebugPlayer(ctx.getSource(), false)))
+                        .then(Commands.literal("testpose")
+                                .executes(ctx -> triggerTestPose(ctx.getSource())))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .then(Commands.literal("cleartstatus")
                                         .executes(ctx -> clearTargetStatus(
@@ -373,6 +378,52 @@ public class InteractionTest {
                                                 EntityArgument.getPlayer(ctx, "target")
                                         ))))
         );
+    }
+
+    private static int triggerTestPose(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("This command must be run by a player."));
+            return 0;
+        }
+        ItemStack ring = ItemStack.EMPTY;
+        if (ModList.get().isLoaded("mca")) {
+            ring = McaCompat.findWeddingRing(player);
+            if (ring.isEmpty()) {
+                ring = McaCompat.createWeddingRingIcon();
+            }
+        }
+        ACTIVE_TEST_POSES.put(player.getUUID(), player.server.getTickCount() + TEST_POSE_DURATION_TICKS);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+                player,
+                new ProposalAnimationPayload(player.getUUID(), true, ring)
+        );
+        source.sendSuccess(
+                () -> Component.literal("Proposal pose active for 15 seconds.").withStyle(ChatFormatting.GREEN),
+                false
+        );
+        return 1;
+    }
+
+    private static void tickTestPoses(MinecraftServer server) {
+        if (ACTIVE_TEST_POSES.isEmpty()) {
+            return;
+        }
+        int currentTick = server.getTickCount();
+        Iterator<Map.Entry<UUID, Integer>> iterator = ACTIVE_TEST_POSES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, Integer> entry = iterator.next();
+            if (currentTick < entry.getValue()) {
+                continue;
+            }
+            iterator.remove();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player != null) {
+                PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+                        player,
+                        new ProposalAnimationPayload(player.getUUID(), false, ItemStack.EMPTY)
+                );
+            }
+        }
     }
 
     private static int clearTargetStatus(CommandSourceStack source, ServerPlayer target) {
