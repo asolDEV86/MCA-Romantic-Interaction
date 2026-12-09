@@ -4,6 +4,7 @@
   "package": "com.mcaromanticinteraction.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "CapeLayerMixin",
     "LivingEntityRendererMixin",
     "MouseHandlerMixin",
     "PlayerItemInHandLayerMixin",

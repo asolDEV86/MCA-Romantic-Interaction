@@ -127,9 +127,6 @@ public final class ProposalAnimationManager {
         model.body.xRot = Mth.lerp(w, model.body.xRot, 0.0f);
         model.body.yRot = Mth.lerp(w, model.body.yRot, 0.0f);
         model.body.zRot = Mth.lerp(w, model.body.zRot, 0.0f);
-        if (cloak != null) {
-            cloak.y = Mth.lerp(w, cloak.y, TORSO_DROP_Y);
-        }
 
         model.leftArm.x = Mth.lerp(w, model.leftArm.x, 5.0f);
         model.leftArm.y = Mth.lerp(w, model.leftArm.y, 2.0f + TORSO_DROP_Y);
