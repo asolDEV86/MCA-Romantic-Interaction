@@ -15,6 +15,7 @@ import com.mcaromanticinteraction.client.PartnerRequestScreen;
 import com.mcaromanticinteraction.client.PartnerTagClientCache;
 import com.mcaromanticinteraction.client.PlayerInteractionScreen;
 import com.mcaromanticinteraction.client.ProposalAnimationManager;
+import com.mcaromanticinteraction.compat.EmfCompat;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
 import net.minecraft.client.Minecraft;
@@ -92,6 +93,7 @@ public class InteractionTestClient {
 
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(EmfCompat::register);
         // Some client setup code
         InteractionTest.LOGGER.info("HELLO FROM CLIENT SETUP");
         InteractionTest.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());

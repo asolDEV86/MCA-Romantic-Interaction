@@ -81,6 +81,10 @@ public final class ProposalAnimationManager {
         return state.ringStack();
     }
 
+    public static boolean isAnimating(UUID playerUuid) {
+        return getBlendWeight(playerUuid) > 0.001f;
+    }
+
     public static float getBlendWeight(UUID playerUuid) {
         return getBlendWeight(playerUuid, Util.getMillis());
     }
