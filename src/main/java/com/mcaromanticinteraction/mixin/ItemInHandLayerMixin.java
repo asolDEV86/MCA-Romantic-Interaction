@@ -12,10 +12,11 @@ package com.mcaromanticinteraction.mixin;
 import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.model.ArmedModel;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer;
-import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -28,31 +29,35 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Replaces held items during the kneeling proposal pose with the wedding ring
- * centered between both hands.
+ * In third-person / remote player rendering, hides any held items and renders the
+ * wedding ring centered between both hands while the player is in the kneeling proposal pose.
+ * First-person hand rendering is untouched.
  */
-@Mixin(PlayerItemInHandLayer.class)
-public class PlayerItemInHandLayerMixin {
+@Mixin(ItemInHandLayer.class)
+public class ItemInHandLayerMixin<T extends LivingEntity, M extends EntityModel<T> & ArmedModel> {
     @Shadow
     @Final
     private ItemInHandRenderer itemInHandRenderer;
 
     @Inject(
-            method = "renderArmWithItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",
             at = @At("HEAD"),
             cancellable = true
     )
     private void mcaromanticinteraction$renderProposalRingBetweenHands(
-            LivingEntity entity,
-            ItemStack itemStack,
-            ItemDisplayContext displayContext,
-            HumanoidArm arm,
             PoseStack poseStack,
             MultiBufferSource buffer,
             int packedLight,
+            T livingEntity,
+            float limbSwing,
+            float limbSwingAmount,
+            float partialTicks,
+            float ageInTicks,
+            float netHeadYaw,
+            float headPitch,
             CallbackInfo ci
     ) {
-        if (!(entity instanceof Player player)) {
+        if (!(livingEntity instanceof Player player)) {
             return;
         }
         ItemStack ring = ProposalAnimationManager.getRingStack(player.getUUID());
@@ -60,15 +65,15 @@ public class PlayerItemInHandLayerMixin {
             return;
         }
 
-        // Hide normal held items on both hands while proposing
+        // Always suppress normal third-person held items during the proposal pose
         ci.cancel();
 
-        if (arm != HumanoidArm.RIGHT) {
+        if (player.isSleeping() || player.isSwimming() || player.isPassenger()) {
             return;
         }
 
         float w = ProposalAnimationManager.getBlendWeight(player.getUUID());
-        float scale = 0.42f * w;
+        float scale = 0.44f * w;
         if (scale <= 0.01f) {
             return;
         }
@@ -80,7 +85,7 @@ public class PlayerItemInHandLayerMixin {
         poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f));
         poseStack.scale(scale, scale, scale);
         this.itemInHandRenderer.renderItem(
-                entity,
+                livingEntity,
                 ring,
                 ItemDisplayContext.FIXED,
                 false,

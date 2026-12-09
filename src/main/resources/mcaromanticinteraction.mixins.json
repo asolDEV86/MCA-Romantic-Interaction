@@ -6,9 +6,9 @@
   "client": [
     "CameraMixin",
     "CapeLayerMixin",
+    "ItemInHandLayerMixin",
     "LivingEntityRendererMixin",
     "MouseHandlerMixin",
-    "PlayerItemInHandLayerMixin",
     "PlayerModelMixin"
   ],
   "injectors": {

@@ -288,7 +288,7 @@ public final class McaCompat {
                                     .withStyle(ChatFormatting.RED));
                     return;
                 }
-                if (!hasTwoWeddingRings(sender)) {
+                if (!hasWeddingRing(sender)) {
                     sender.sendSystemMessage(
                             Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                                     .withStyle(ChatFormatting.RED));
@@ -460,7 +460,7 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasTwoWeddingRings(sender)) {
+        if (!hasWeddingRing(sender) || !hasWeddingRing(target)) {
             sender.sendSystemMessage(
                     Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                             .withStyle(ChatFormatting.RED));
@@ -1079,10 +1079,11 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasTwoWeddingRings(proposer)) {
+        if (!hasWeddingRing(proposer) || (!(responder instanceof FakePlayer) && !hasWeddingRing(responder))) {
             Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                     .withStyle(ChatFormatting.RED);
             sendMessageIfReal(proposer, ringMsg);
+            sendMessageIfReal(responder, ringMsg);
             return;
         }
 
@@ -1190,10 +1191,11 @@ public final class McaCompat {
         if (PlayerSaveData.get(proposer).isMarried() || PlayerSaveData.get(responder).isMarried()) {
             return;
         }
-        if (!hasTwoWeddingRings(proposer)) {
+        if (!hasWeddingRing(proposer) || (!(responder instanceof FakePlayer) && !hasWeddingRing(responder))) {
             Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                     .withStyle(ChatFormatting.RED);
             sendMessageIfReal(proposer, ringMsg);
+            sendMessageIfReal(responder, ringMsg);
             return;
         }
 
@@ -1202,13 +1204,6 @@ public final class McaCompat {
 
         if (PlayerSaveData.get(responder).isMarriedTo(proposer.getUUID())) {
             BabyCooldownData.setCoupleSurname(proposer.server, proposer.getUUID(), responder.getUUID(), surname);
-            ItemStack givenRing = takeOneWeddingRing(proposer);
-            if (!givenRing.isEmpty() && !(responder instanceof FakePlayer)) {
-                if (!responder.addItem(givenRing)) {
-                    responder.drop(givenRing, false);
-                }
-                responder.inventoryMenu.broadcastChanges();
-            }
             String nameA = getResolvedName(proposer);
             String nameB = getResolvedName(responder);
             inscribeMarriageRing(proposer, nameA, nameB);

@@ -681,10 +681,10 @@ public class InteractionTest {
         }
 
         boolean showMarry = mcaLoaded && engagedTogether && !marriedTogether;
-        boolean selfHasRing = mcaLoaded && McaCompat.hasTwoWeddingRings(serverPlayer);
+        boolean selfHasRing = mcaLoaded && McaCompat.hasWeddingRing(serverPlayer);
         boolean targetHasRing = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasWeddingRing(targetPlayer));
-        boolean marryEnabled = showMarry && !senderMarried && !targetMarried && selfHasRing;
+        boolean marryEnabled = showMarry && !senderMarried && !targetMarried && selfHasRing && targetHasRing;
         String marryDisabledKey = "";
         if (showMarry && !marryEnabled) {
             if (senderMarried) {
