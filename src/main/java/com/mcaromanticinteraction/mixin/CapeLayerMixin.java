@@ -49,9 +49,9 @@ public class CapeLayerMixin {
         if (player.isSleeping() || player.isSwimming() || player.isPassenger()) {
             return;
         }
-        float w = ProposalAnimationManager.getBlendWeight(player.getUUID());
-        if (w > 0.001f) {
-            poseStack.translate(0.0f, (5.0f / 16.0f) * w, 0.0f);
+        float dropPx = ProposalAnimationManager.getTorsoDropPx(player.getUUID());
+        if (dropPx > 0.001f) {
+            poseStack.translate(0.0f, dropPx / 16.0f, 0.0f);
         }
     }
 }

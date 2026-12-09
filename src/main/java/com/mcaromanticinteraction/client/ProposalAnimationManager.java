@@ -89,6 +89,21 @@ public final class ProposalAnimationManager {
         return getBlendWeight(playerUuid, Util.getMillis());
     }
 
+    public static float getTorsoDropPx(UUID playerUuid) {
+        long now = Util.getMillis();
+        float w = getBlendWeight(playerUuid, now);
+        if (w <= 0.001f) {
+            return 0.0f;
+        }
+        float t = getAnimTimeSeconds(now);
+        float breath = 0.22f * Mth.sin(t * 2.1f);
+        return (TORSO_DROP_Y + breath) * w;
+    }
+
+    private static float getAnimTimeSeconds(long nowMs) {
+        return (nowMs % 1_000_000L) / 1000.0f;
+    }
+
     private static float getBlendWeight(UUID playerUuid, long nowMs) {
         AnimState state = STATES.get(playerUuid);
         if (state == null) {
@@ -111,48 +126,61 @@ public final class ProposalAnimationManager {
         if (!(entity instanceof Player player) || player.isSleeping() || player.isSwimming() || player.isPassenger()) {
             return;
         }
-        float w = getBlendWeight(player.getUUID());
+        long now = Util.getMillis();
+        float w = getBlendWeight(player.getUUID(), now);
         if (w <= 0.001f) {
             return;
         }
 
+        // Fresh Animations-inspired organic idle breathing and subtle sway
+        float t = getAnimTimeSeconds(now);
+        float breathPrimary = Mth.sin(t * 2.1f);
+        float breathSecondary = Mth.cos(t * 1.4f);
+        float armBreath = Mth.sin(t * 2.1f - 0.55f);
+
+        float torsoY = TORSO_DROP_Y + 0.22f * breathPrimary;
+        float torsoXRot = 0.045f + 0.018f * breathPrimary;
+        float headTiltZ = 0.028f * breathSecondary;
+        float headNodX = 0.018f * Mth.cos(t * 2.1f);
+
         model.head.x = Mth.lerp(w, model.head.x, 0.0f);
-        model.head.y = Mth.lerp(w, model.head.y, TORSO_DROP_Y);
-        model.head.z = Mth.lerp(w, model.head.z, 0.0f);
-        model.head.zRot = Mth.lerp(w, model.head.zRot, 0.0f);
+        model.head.y = Mth.lerp(w, model.head.y, torsoY);
+        model.head.z = Mth.lerp(w, model.head.z, -0.35f);
+        model.head.xRot = Mth.lerp(w, model.head.xRot, model.head.xRot + headNodX);
+        model.head.zRot = Mth.lerp(w, model.head.zRot, headTiltZ);
 
         model.body.x = Mth.lerp(w, model.body.x, 0.0f);
-        model.body.y = Mth.lerp(w, model.body.y, TORSO_DROP_Y);
+        model.body.y = Mth.lerp(w, model.body.y, torsoY);
         model.body.z = Mth.lerp(w, model.body.z, 0.0f);
-        model.body.xRot = Mth.lerp(w, model.body.xRot, 0.0f);
+        model.body.xRot = Mth.lerp(w, model.body.xRot, torsoXRot);
         model.body.yRot = Mth.lerp(w, model.body.yRot, 0.0f);
-        model.body.zRot = Mth.lerp(w, model.body.zRot, 0.0f);
+        model.body.zRot = Mth.lerp(w, model.body.zRot, 0.012f * breathSecondary);
 
         model.leftArm.x = Mth.lerp(w, model.leftArm.x, 5.0f);
-        model.leftArm.y = Mth.lerp(w, model.leftArm.y, 2.0f + TORSO_DROP_Y);
-        model.leftArm.z = Mth.lerp(w, model.leftArm.z, 0.0f);
-        model.leftArm.xRot = Mth.lerp(w, model.leftArm.xRot, LEFT_ARM_X_ROT);
-        model.leftArm.yRot = Mth.lerp(w, model.leftArm.yRot, LEFT_ARM_Y_ROT);
-        model.leftArm.zRot = Mth.lerp(w, model.leftArm.zRot, LEFT_ARM_Z_ROT);
+        model.leftArm.y = Mth.lerp(w, model.leftArm.y, 2.0f + torsoY + 0.14f * armBreath);
+        model.leftArm.z = Mth.lerp(w, model.leftArm.z, -0.25f);
+        model.leftArm.xRot = Mth.lerp(w, model.leftArm.xRot, LEFT_ARM_X_ROT + 0.04f * armBreath);
+        model.leftArm.yRot = Mth.lerp(w, model.leftArm.yRot, LEFT_ARM_Y_ROT + 0.015f * breathSecondary);
+        model.leftArm.zRot = Mth.lerp(w, model.leftArm.zRot, LEFT_ARM_Z_ROT - 0.02f * breathSecondary);
 
         model.rightArm.x = Mth.lerp(w, model.rightArm.x, -5.0f);
-        model.rightArm.y = Mth.lerp(w, model.rightArm.y, 2.0f + TORSO_DROP_Y);
-        model.rightArm.z = Mth.lerp(w, model.rightArm.z, 0.0f);
-        model.rightArm.xRot = Mth.lerp(w, model.rightArm.xRot, RIGHT_ARM_X_ROT);
-        model.rightArm.yRot = Mth.lerp(w, model.rightArm.yRot, RIGHT_ARM_Y_ROT);
-        model.rightArm.zRot = Mth.lerp(w, model.rightArm.zRot, RIGHT_ARM_Z_ROT);
+        model.rightArm.y = Mth.lerp(w, model.rightArm.y, 2.0f + torsoY + 0.14f * armBreath);
+        model.rightArm.z = Mth.lerp(w, model.rightArm.z, -0.25f);
+        model.rightArm.xRot = Mth.lerp(w, model.rightArm.xRot, RIGHT_ARM_X_ROT + 0.04f * armBreath);
+        model.rightArm.yRot = Mth.lerp(w, model.rightArm.yRot, RIGHT_ARM_Y_ROT - 0.015f * breathSecondary);
+        model.rightArm.zRot = Mth.lerp(w, model.rightArm.zRot, RIGHT_ARM_Z_ROT + 0.02f * breathSecondary);
 
         model.leftLeg.x = Mth.lerp(w, model.leftLeg.x, 1.9f);
-        model.leftLeg.y = Mth.lerp(w, model.leftLeg.y, LEFT_LEG_Y);
+        model.leftLeg.y = Mth.lerp(w, model.leftLeg.y, LEFT_LEG_Y + 0.08f * breathPrimary);
         model.leftLeg.z = Mth.lerp(w, model.leftLeg.z, LEFT_LEG_Z);
         model.leftLeg.xRot = Mth.lerp(w, model.leftLeg.xRot, LEFT_LEG_X_ROT);
         model.leftLeg.yRot = Mth.lerp(w, model.leftLeg.yRot, 0.0f);
         model.leftLeg.zRot = Mth.lerp(w, model.leftLeg.zRot, 0.0f);
 
         model.rightLeg.x = Mth.lerp(w, model.rightLeg.x, -1.9f);
-        model.rightLeg.y = Mth.lerp(w, model.rightLeg.y, RIGHT_LEG_Y);
+        model.rightLeg.y = Mth.lerp(w, model.rightLeg.y, RIGHT_LEG_Y + 0.08f * breathPrimary);
         model.rightLeg.z = Mth.lerp(w, model.rightLeg.z, RIGHT_LEG_Z);
-        model.rightLeg.xRot = Mth.lerp(w, model.rightLeg.xRot, RIGHT_LEG_X_ROT);
+        model.rightLeg.xRot = Mth.lerp(w, model.rightLeg.xRot, RIGHT_LEG_X_ROT - 0.015f * breathPrimary);
         model.rightLeg.yRot = Mth.lerp(w, model.rightLeg.yRot, 0.0f);
         model.rightLeg.zRot = Mth.lerp(w, model.rightLeg.zRot, 0.0f);
 
