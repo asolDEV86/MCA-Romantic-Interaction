@@ -31,7 +31,7 @@ repositories {
 }
 
 base {
-    archivesName = 'mca-romantic-interaction-neoforge'
+    archivesName = 'mca-ri'
 }
 
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
@@ -178,6 +178,10 @@ publishing {
             url "file://${project.projectDir}/repo"
         }
     }
+}
+
+tasks.named('jar', Jar).configure {
+    archiveFileName = "${project.base.archivesName.get()}-${mod_version}-neoforge-${minecraft_version}.jar"
 }
 
 tasks.withType(JavaCompile).configureEach {
