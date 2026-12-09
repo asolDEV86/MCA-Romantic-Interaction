@@ -55,12 +55,6 @@ public final class ModRegistry {
     public static final DeferredItem<GiftItem> GIFT =
             ITEMS.register("gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
 
-    public static final DeferredItem<GiftItem> GREEN_GIFT =
-            ITEMS.register("green_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> WHITE_GIFT =
-            ITEMS.register("white_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
     public static final DeferredHolder<MenuType<?>, MenuType<GiftMenu>> GIFT_MENU =
             MENUS.register("gift_menu", () -> IMenuTypeExtension.create(GiftMenu::fromNetwork));
 
@@ -76,8 +70,6 @@ public final class ModRegistry {
                     .displayItems((parameters, output) -> {
                         output.accept(UNWRAPPED_GIFT.get());
                         output.accept(GIFT.get());
-                        output.accept(GREEN_GIFT.get());
-                        output.accept(WHITE_GIFT.get());
                     })
                     .build());
 
