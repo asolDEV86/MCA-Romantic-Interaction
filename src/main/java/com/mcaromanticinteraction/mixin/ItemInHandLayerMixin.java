@@ -78,10 +78,9 @@ public class ItemInHandLayerMixin<T extends LivingEntity, M extends EntityModel<
             return;
         }
 
-        float handsY = (2.0f + ProposalAnimationManager.getArmsDropPx(player.getUUID())) / 16.0f - 0.02f;
+        float handsY = (2.0f + ProposalAnimationManager.getArmsDropPx(player.getUUID())) / 16.0f - 0.17f;
         poseStack.pushPose();
         poseStack.translate(0.0f, handsY, -0.60f);
-        poseStack.mulPose(Axis.XP.rotationDegrees(110.0f));
         poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f));
         poseStack.scale(scale, scale, scale);
         this.itemInHandRenderer.renderItem(
