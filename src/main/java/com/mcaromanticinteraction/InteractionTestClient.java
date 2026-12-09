@@ -1,17 +1,27 @@
 package com.mcaromanticinteraction;
 
 import com.mcaromanticinteraction.client.AdoptGenderScreen;
+import com.mcaromanticinteraction.client.BreakUpConfirmScreen;
+import com.mcaromanticinteraction.client.CoupleInteractScreen;
 import com.mcaromanticinteraction.client.DivorceDemandScreen;
 import com.mcaromanticinteraction.client.DivorcePaymentScreen;
 import com.mcaromanticinteraction.client.DivorceSignatureScreen;
+import com.mcaromanticinteraction.client.GiftScreen;
+import com.mcaromanticinteraction.client.GiveGiftScreen;
 import com.mcaromanticinteraction.client.HoldInteractHandler;
+import com.mcaromanticinteraction.client.MarriageSurnameConfirmScreen;
+import com.mcaromanticinteraction.client.MarriageSurnameScreen;
 import com.mcaromanticinteraction.client.PartnerRequestScreen;
 import com.mcaromanticinteraction.client.PartnerTagClientCache;
 import com.mcaromanticinteraction.client.PlayerInteractionScreen;
+import com.mcaromanticinteraction.client.ProposalAnimationManager;
+import com.mcaromanticinteraction.compat.EmfCompat;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -28,13 +38,25 @@ public class InteractionTestClient {
         InteractionTest.setDivorcePaymentHandler(DivorcePaymentScreen::open);
         InteractionTest.setDivorceSignatureHandler(DivorceSignatureScreen::open);
         InteractionTest.setPartnerTagsHandler(PartnerTagClientCache::handlePayload);
+        InteractionTest.setMarriageSurnamePromptHandler(MarriageSurnameScreen::open);
+        InteractionTest.setMarriageSurnameConfirmHandler(MarriageSurnameConfirmScreen::open);
+        InteractionTest.setProposalAnimationHandler(ProposalAnimationManager::handlePayload);
         InteractionTest.setCloseInteractionMenuHandler(() -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.screen instanceof PlayerInteractionScreen || mc.screen instanceof AdoptGenderScreen) {
+            if (mc.screen instanceof PlayerInteractionScreen
+                    || mc.screen instanceof AdoptGenderScreen
+                    || mc.screen instanceof CoupleInteractScreen
+                    || mc.screen instanceof BreakUpConfirmScreen) {
                 mc.setScreen(null);
             }
         });
         InteractionTest.setClientPartnerInitialLookup(PartnerTagClientCache::getInitial);
+        InteractionTest.setClientSurnameLookup(PartnerTagClientCache::getSurname);
+        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            HoldInteractHandler.reset();
+            PartnerTagClientCache.clear();
+            ProposalAnimationManager.clear();
+        });
         if (ModList.get().isLoaded("mca")) {
             MinecraftForge.EVENT_BUS.addListener(McaClientCompat::onItemTooltip);
             MinecraftForge.EVENT_BUS.addListener(McaClientCompat::onRightClickItem);
@@ -48,6 +70,11 @@ public class InteractionTestClient {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            MenuScreens.register(ModRegistry.GIFT_MENU, GiftScreen::new);
+            MenuScreens.register(ModRegistry.GIVE_GIFT_MENU, GiveGiftScreen::new);
+            EmfCompat.register();
+        });
         InteractionTest.LOGGER.info("HELLO FROM CLIENT SETUP");
         InteractionTest.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
     }

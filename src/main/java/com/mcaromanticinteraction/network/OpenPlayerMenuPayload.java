@@ -35,7 +35,8 @@ public record OpenPlayerMenuPayload(
         boolean sameGender,
         boolean showDivorce,
         boolean selfHasDivorcePapers,
-        boolean targetHasDivorcePapers
+        boolean targetHasDivorcePapers,
+        boolean selfHasDiamond
 ) {
     public static void encode(OpenPlayerMenuPayload payload, FriendlyByteBuf buf) {
         buf.writeUUID(payload.targetUuid());
@@ -62,6 +63,7 @@ public record OpenPlayerMenuPayload(
         buf.writeBoolean(payload.showDivorce());
         buf.writeBoolean(payload.selfHasDivorcePapers());
         buf.writeBoolean(payload.targetHasDivorcePapers());
+        buf.writeBoolean(payload.selfHasDiamond());
     }
 
     public static OpenPlayerMenuPayload decode(FriendlyByteBuf buf) {
@@ -86,6 +88,7 @@ public record OpenPlayerMenuPayload(
                 buf.readBoolean(),
                 buf.readVarInt(),
                 buf.readVarInt(),
+                buf.readBoolean(),
                 buf.readBoolean(),
                 buf.readBoolean(),
                 buf.readBoolean(),

@@ -4,6 +4,7 @@ import com.mcaromanticinteraction.InteractionTest;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
@@ -62,6 +63,16 @@ public final class ModMessages {
                 .decoder(EndPlayerInteractionPayload::decode)
                 .consumerMainThread(EndPlayerInteractionPayload::handle)
                 .add();
+        CHANNEL.messageBuilder(MarriageSurnameSubmitPayload.class, packetId++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(MarriageSurnameSubmitPayload::encode)
+                .decoder(MarriageSurnameSubmitPayload::decode)
+                .consumerMainThread(MarriageSurnameSubmitPayload::handle)
+                .add();
+        CHANNEL.messageBuilder(MarriageSurnameConfirmResponsePayload.class, packetId++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(MarriageSurnameConfirmResponsePayload::encode)
+                .decoder(MarriageSurnameConfirmResponsePayload::decode)
+                .consumerMainThread(MarriageSurnameConfirmResponsePayload::handle)
+                .add();
 
         // S2C
         CHANNEL.messageBuilder(CloseInteractionMenuPayload.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
@@ -99,6 +110,21 @@ public final class ModMessages {
                 .decoder(PartnerTagsPayload::decode)
                 .consumerMainThread(PartnerTagsPayload::handle)
                 .add();
+        CHANNEL.messageBuilder(MarriageSurnamePromptPayload.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(MarriageSurnamePromptPayload::encode)
+                .decoder(MarriageSurnamePromptPayload::decode)
+                .consumerMainThread(MarriageSurnamePromptPayload::handle)
+                .add();
+        CHANNEL.messageBuilder(MarriageSurnameConfirmPayload.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(MarriageSurnameConfirmPayload::encode)
+                .decoder(MarriageSurnameConfirmPayload::decode)
+                .consumerMainThread(MarriageSurnameConfirmPayload::handle)
+                .add();
+        CHANNEL.messageBuilder(ProposalAnimationPayload.class, packetId++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ProposalAnimationPayload::encode)
+                .decoder(ProposalAnimationPayload::decode)
+                .consumerMainThread(ProposalAnimationPayload::handle)
+                .add();
     }
 
     public static void sendToServer(Object message) {
@@ -111,5 +137,9 @@ public final class ModMessages {
 
     public static void sendToAllPlayers(Object message) {
         CHANNEL.send(PacketDistributor.ALL.noArg(), message);
+    }
+
+    public static void sendToTrackingAndSelf(Entity entity, Object message) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), message);
     }
 }

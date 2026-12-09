@@ -148,7 +148,7 @@ public final class HoldInteractHandler {
         return target instanceof Player || InteractionTest.isDebugPlayer(target);
     }
 
-    private static void reset() {
+    public static void reset() {
         heldTargetUuid = null;
         heldTicks = 0;
         triggeredForCurrentHold = false;

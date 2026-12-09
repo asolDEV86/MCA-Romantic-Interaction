@@ -14,10 +14,13 @@ import com.mcaromanticinteraction.network.CloseInteractionMenuPayload;
 import com.mcaromanticinteraction.network.DivorceOfferPayload;
 import com.mcaromanticinteraction.network.DivorcePaymentPayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
+import com.mcaromanticinteraction.network.MarriageSurnameConfirmPayload;
+import com.mcaromanticinteraction.network.MarriageSurnamePromptPayload;
 import com.mcaromanticinteraction.network.ModMessages;
 import com.mcaromanticinteraction.network.OpenPlayerMenuPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerTagsPayload;
+import com.mcaromanticinteraction.network.ProposalAnimationPayload;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.ChatFormatting;
@@ -51,6 +54,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(InteractionTest.MODID)
@@ -67,14 +72,23 @@ public class InteractionTest {
     private static Consumer<DivorcePaymentPayload> divorcePaymentHandler = payload -> {};
     private static Consumer<DivorceSignaturePayload> divorceSignatureHandler = payload -> {};
     private static Consumer<PartnerTagsPayload> partnerTagsHandler = payload -> {};
+    private static Consumer<MarriageSurnamePromptPayload> marriageSurnamePromptHandler = payload -> {};
+    private static Consumer<MarriageSurnameConfirmPayload> marriageSurnameConfirmHandler = payload -> {};
+    private static Consumer<ProposalAnimationPayload> proposalAnimationHandler = payload -> {};
     private static Runnable closeInteractionMenuHandler = () -> {};
     private static Function<UUID, String> clientPartnerInitialLookup = uuid -> "";
+    private static Function<UUID, String> clientSurnameLookup = uuid -> "";
 
     public static final double MAX_INTERACT_DISTANCE_SQR = 64.0;
+    private static final int TEST_POSE_DURATION_TICKS = 15 * 20;
+    private static final Map<UUID, Integer> ACTIVE_TEST_POSES = new HashMap<>();
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_INITIATOR = new HashMap<>();
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_TARGET = new HashMap<>();
 
     public InteractionTest() {
+        var modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModRegistry.register(modEventBus);
+        modEventBus.addListener((FMLCommonSetupEvent event) -> ModRegistry.bindFields());
         ModMessages.register();
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new CelebrationManager());
@@ -133,6 +147,34 @@ public class InteractionTest {
         clientPartnerInitialLookup = lookup;
     }
 
+    public static void setClientSurnameLookup(Function<UUID, String> lookup) {
+        clientSurnameLookup = lookup;
+    }
+
+    public static void setMarriageSurnamePromptHandler(Consumer<MarriageSurnamePromptPayload> handler) {
+        marriageSurnamePromptHandler = handler;
+    }
+
+    public static void handleMarriageSurnamePromptClient(MarriageSurnamePromptPayload payload) {
+        marriageSurnamePromptHandler.accept(payload);
+    }
+
+    public static void setMarriageSurnameConfirmHandler(Consumer<MarriageSurnameConfirmPayload> handler) {
+        marriageSurnameConfirmHandler = handler;
+    }
+
+    public static void handleMarriageSurnameConfirmClient(MarriageSurnameConfirmPayload payload) {
+        marriageSurnameConfirmHandler.accept(payload);
+    }
+
+    public static void setProposalAnimationHandler(Consumer<ProposalAnimationPayload> handler) {
+        proposalAnimationHandler = handler;
+    }
+
+    public static void handleProposalAnimationClient(ProposalAnimationPayload payload) {
+        proposalAnimationHandler.accept(payload);
+    }
+
     public static void setCloseInteractionMenuHandler(Runnable handler) {
         closeInteractionMenuHandler = handler;
     }
@@ -150,6 +192,7 @@ public class InteractionTest {
         if (ModList.get().isLoaded("mca")) {
             McaCompat.tick(server);
         }
+        tickTestPoses(server);
         if (server.getTickCount() % 5 == 0) {
             tickInteractionSessions(server);
         }
@@ -165,17 +208,19 @@ public class InteractionTest {
     @SubscribeEvent
     public void onNameFormat(PlayerEvent.NameFormat event) {
         String initial = resolvePartnerInitial(event.getEntity());
-        if (!initial.isEmpty()) {
-            event.setDisplayname(formatNameWithInitial(event.getDisplayname(), initial));
+        String surname = resolveSurname(event.getEntity());
+        if (!initial.isEmpty() || !surname.isEmpty()) {
+            event.setDisplayname(formatNameWithTags(event.getDisplayname(), initial, surname));
         }
     }
 
     @SubscribeEvent
     public void onTabListNameFormat(PlayerEvent.TabListNameFormat event) {
         String initial = resolvePartnerInitial(event.getEntity());
-        if (!initial.isEmpty()) {
+        String surname = resolveSurname(event.getEntity());
+        if (!initial.isEmpty() || !surname.isEmpty()) {
             Component base = event.getDisplayName() != null ? event.getDisplayName() : event.getEntity().getName();
-            event.setDisplayName(formatNameWithInitial(base, initial));
+            event.setDisplayName(formatNameWithTags(base, initial, surname));
         }
     }
 
@@ -192,10 +237,29 @@ public class InteractionTest {
         return "";
     }
 
-    private static Component formatNameWithInitial(Component baseName, String initial) {
-        return Component.empty()
-                .append(Component.literal("[" + initial + "] ").withStyle(ChatFormatting.LIGHT_PURPLE))
-                .append(baseName);
+    private static String resolveSurname(Player player) {
+        if (!ModList.get().isLoaded("mca")) {
+            return "";
+        }
+        if (player.level().isClientSide()) {
+            return clientSurnameLookup.apply(player.getUUID());
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            return McaCompat.getSurname(serverPlayer);
+        }
+        return "";
+    }
+
+    private static Component formatNameWithTags(Component baseName, String initial, String surname) {
+        var result = Component.empty();
+        if (!initial.isEmpty()) {
+            result.append(Component.literal("[" + initial + "] ").withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        result.append(baseName);
+        if (!surname.isEmpty()) {
+            result.append(Component.literal(" " + surname).withStyle(ChatFormatting.GOLD));
+        }
+        return result;
     }
 
     @SubscribeEvent
@@ -206,6 +270,8 @@ public class InteractionTest {
                                 .executes(ctx -> spawnDebugPlayer(ctx.getSource(), true)))
                         .then(Commands.literal("playerm")
                                 .executes(ctx -> spawnDebugPlayer(ctx.getSource(), false)))
+                        .then(Commands.literal("testpose")
+                                .executes(ctx -> triggerTestPose(ctx.getSource())))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .then(Commands.literal("cleartstatus")
                                         .executes(ctx -> clearTargetStatus(
@@ -496,6 +562,7 @@ public class InteractionTest {
         boolean selfHasDivorcePapers = mcaLoaded && McaCompat.hasDivorcePapers(serverPlayer);
         boolean targetHasDivorcePapers = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasDivorcePapers(targetPlayer));
+        boolean selfHasDiamond = mcaLoaded && McaCompat.hasDiamond(serverPlayer);
         String targetName = mcaLoaded && target instanceof ServerPlayer targetPlayer
                 ? McaCompat.getResolvedName(targetPlayer)
                 : target.getName().getString();
@@ -525,8 +592,53 @@ public class InteractionTest {
                         sameGender,
                         marriedTogether,
                         selfHasDivorcePapers,
-                        targetHasDivorcePapers
+                        targetHasDivorcePapers,
+                        selfHasDiamond
                 )
         );
+    }
+
+    private static int triggerTestPose(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("This command must be run by a player."));
+            return 0;
+        }
+        ItemStack ring = ItemStack.EMPTY;
+        if (ModList.get().isLoaded("mca")) {
+            ring = McaCompat.findWeddingRing(player);
+            if (ring.isEmpty()) {
+                ring = McaCompat.createWeddingRingIcon();
+            }
+        }
+        ACTIVE_TEST_POSES.put(player.getUUID(), player.server.getTickCount() + TEST_POSE_DURATION_TICKS);
+        ProposalAnimationPayload payload =
+                new ProposalAnimationPayload(player.getUUID(), true, player.getYRot(), ring);
+        ModMessages.sendToTrackingAndSelf(player, payload);
+        source.sendSuccess(
+                () -> Component.literal("Proposal pose active for 15 seconds.").withStyle(ChatFormatting.GREEN),
+                false
+        );
+        return 1;
+    }
+
+    private static void tickTestPoses(MinecraftServer server) {
+        if (ACTIVE_TEST_POSES.isEmpty()) {
+            return;
+        }
+        int currentTick = server.getTickCount();
+        Iterator<Map.Entry<UUID, Integer>> iterator = ACTIVE_TEST_POSES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, Integer> entry = iterator.next();
+            if (currentTick < entry.getValue()) {
+                continue;
+            }
+            iterator.remove();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player != null) {
+                ProposalAnimationPayload payload =
+                        new ProposalAnimationPayload(player.getUUID(), false, player.getYRot(), ItemStack.EMPTY);
+                ModMessages.sendToTrackingAndSelf(player, payload);
+            }
+        }
     }
 }

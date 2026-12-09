@@ -19,11 +19,13 @@ public class BabyCooldownData extends SavedData {
     private static final String TAG_KISS_COOLDOWNS = "KissCooldowns";
     private static final String TAG_DATING_PARTNERS = "DatingPartners";
     private static final String TAG_ENGAGED_PARTNERS = "EngagedPartners";
+    private static final String TAG_COUPLE_SURNAMES = "CoupleSurnames";
 
     private final Map<UUID, Long> cooldownExpiryMs = new HashMap<>();
     private final Map<UUID, Long> kissCooldownExpiryMs = new HashMap<>();
     private final Map<UUID, UUID> datingPartners = new HashMap<>();
     private final Map<UUID, UUID> engagedPartners = new HashMap<>();
+    private final Map<UUID, String> coupleSurnames = new HashMap<>();
 
     public BabyCooldownData() {}
 
@@ -129,6 +131,34 @@ public class BabyCooldownData extends SavedData {
         data.setDirty();
     }
 
+    public static String getSurname(MinecraftServer server, UUID playerUuid) {
+        return get(server).coupleSurnames.getOrDefault(playerUuid, "");
+    }
+
+    public static void setCoupleSurname(MinecraftServer server, UUID playerA, UUID playerB, String surname) {
+        BabyCooldownData data = get(server);
+        if (surname == null || surname.isBlank()) {
+            data.coupleSurnames.remove(playerA);
+            data.coupleSurnames.remove(playerB);
+        } else {
+            String trimmed = surname.trim();
+            data.coupleSurnames.put(playerA, trimmed);
+            data.coupleSurnames.put(playerB, trimmed);
+        }
+        data.setDirty();
+    }
+
+    public static void clearCoupleSurname(MinecraftServer server, UUID playerA, UUID playerB) {
+        BabyCooldownData data = get(server);
+        boolean changed = data.coupleSurnames.remove(playerA) != null;
+        if (data.coupleSurnames.remove(playerB) != null) {
+            changed = true;
+        }
+        if (changed) {
+            data.setDirty();
+        }
+    }
+
     public static void clearAllForPlayer(MinecraftServer server, UUID playerUuid) {
         BabyCooldownData data = get(server);
         boolean changed = data.cooldownExpiryMs.remove(playerUuid) != null;
@@ -143,6 +173,9 @@ public class BabyCooldownData extends SavedData {
         UUID engagedPartner = data.engagedPartners.remove(playerUuid);
         if (engagedPartner != null) {
             data.engagedPartners.remove(engagedPartner, playerUuid);
+            changed = true;
+        }
+        if (data.coupleSurnames.remove(playerUuid) != null) {
             changed = true;
         }
         if (changed) {
@@ -170,7 +203,20 @@ public class BabyCooldownData extends SavedData {
         loadMap(tag.getCompound(TAG_KISS_COOLDOWNS), data.kissCooldownExpiryMs, now);
         loadUuidMap(tag.getCompound(TAG_DATING_PARTNERS), data.datingPartners);
         loadUuidMap(tag.getCompound(TAG_ENGAGED_PARTNERS), data.engagedPartners);
+        loadStringMap(tag.getCompound(TAG_COUPLE_SURNAMES), data.coupleSurnames);
         return data;
+    }
+
+    private static void loadStringMap(CompoundTag mapTag, Map<UUID, String> target) {
+        for (String key : mapTag.getAllKeys()) {
+            try {
+                String value = mapTag.getString(key);
+                if (!value.isEmpty()) {
+                    target.put(UUID.fromString(key), value);
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
     }
 
     private static void loadUuidMap(CompoundTag mapTag, Map<UUID, UUID> target) {
@@ -202,7 +248,16 @@ public class BabyCooldownData extends SavedData {
         tag.put(TAG_KISS_COOLDOWNS, saveMap(this.kissCooldownExpiryMs, now));
         tag.put(TAG_DATING_PARTNERS, saveUuidMap(this.datingPartners));
         tag.put(TAG_ENGAGED_PARTNERS, saveUuidMap(this.engagedPartners));
+        tag.put(TAG_COUPLE_SURNAMES, saveStringMap(this.coupleSurnames));
         return tag;
+    }
+
+    private static CompoundTag saveStringMap(Map<UUID, String> source) {
+        CompoundTag mapTag = new CompoundTag();
+        for (Map.Entry<UUID, String> entry : source.entrySet()) {
+            mapTag.putString(entry.getKey().toString(), entry.getValue());
+        }
+        return mapTag;
     }
 
     private static CompoundTag saveUuidMap(Map<UUID, UUID> source) {

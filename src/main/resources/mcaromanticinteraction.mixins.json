@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.mcaromanticinteraction.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "mcaromanticinteraction.refmap.json",
+  "client": [
+    "CameraMixin",
+    "CapeLayerMixin",
+    "ItemInHandLayerMixin",
+    "KeyboardInputMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftInputMixin",
+    "MouseHandlerMixin",
+    "PlayerModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
