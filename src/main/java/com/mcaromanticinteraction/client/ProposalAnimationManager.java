@@ -52,6 +52,7 @@ public final class ProposalAnimationManager {
     private record AnimState(boolean active, long startTimeMs, float startWeight, float bodyYaw, ItemStack ringStack) {}
 
     private static final Map<UUID, AnimState> STATES = new HashMap<>();
+    private static int lockedHotbarSlot = -1;
 
     private ProposalAnimationManager() {
     }
@@ -65,10 +66,24 @@ public final class ProposalAnimationManager {
                 : (previous != null ? previous.bodyYaw() : payload.bodyYaw());
         ItemStack ring = payload.active() ? payload.ringStack() : ItemStack.EMPTY;
         STATES.put(payload.playerUuid(), new AnimState(payload.active(), now, currentWeight, bodyYaw, ring));
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getUUID().equals(payload.playerUuid())) {
+            lockedHotbarSlot = payload.active() ? mc.player.getInventory().selected : -1;
+        }
     }
 
     public static void clear() {
         STATES.clear();
+        lockedHotbarSlot = -1;
+    }
+
+    public static void enforceLocalSlotLock(Player player) {
+        if (player != null && isLocalPlayerProposing() && lockedHotbarSlot >= 0) {
+            if (player.getInventory().selected != lockedHotbarSlot) {
+                player.getInventory().selected = lockedHotbarSlot;
+            }
+        }
     }
 
     public static boolean isLocalPlayerProposing() {
@@ -145,6 +160,18 @@ public final class ProposalAnimationManager {
         float t = getAnimTimeSeconds(now);
         float breath = 0.22f * Mth.sin(t * 2.1f);
         return (TORSO_DROP_Y + breath) * w;
+    }
+
+    public static float getArmsDropPx(UUID playerUuid) {
+        long now = Util.getMillis();
+        float w = getBlendWeight(playerUuid, now);
+        if (w <= 0.001f) {
+            return 0.0f;
+        }
+        float t = getAnimTimeSeconds(now);
+        float torsoY = TORSO_DROP_Y + 0.22f * Mth.sin(t * 2.1f);
+        float armBreath = Mth.sin(t * 2.1f - 0.55f);
+        return (torsoY + 0.14f * armBreath) * w;
     }
 
     private static float getAnimTimeSeconds(long nowMs) {

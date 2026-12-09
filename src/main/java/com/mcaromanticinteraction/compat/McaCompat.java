@@ -64,7 +64,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class McaCompat {
     public static final String MOD_ID = "mca";
-    private static final int REQUEST_TIMEOUT_SECONDS = 10;
+    private static final int REQUEST_TIMEOUT_SECONDS = 20;
     private static final int REQUEST_TIMEOUT_TICKS = REQUEST_TIMEOUT_SECONDS * 20;
     private static final int DIVORCE_PAYMENT_TIMEOUT_SECONDS = 20;
     private static final int DIVORCE_PAYMENT_TIMEOUT_TICKS = DIVORCE_PAYMENT_TIMEOUT_SECONDS * 20;
@@ -138,7 +138,48 @@ public final class McaCompat {
     }
 
     public static boolean hasWeddingRing(ServerPlayer player) {
-        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG));
+        return countWeddingRings(player) >= 1;
+    }
+
+    public static boolean hasTwoWeddingRings(ServerPlayer player) {
+        return countWeddingRings(player) >= 2;
+    }
+
+    public static int countWeddingRings(ServerPlayer player) {
+        int total = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                total += stack.getCount();
+            }
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    private static ItemStack takeOneWeddingRing(ServerPlayer player) {
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
+            ItemStack stack = player.getInventory().items.get(i);
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                ItemStack single = stack.copyWithCount(1);
+                stack.shrink(1);
+                player.inventoryMenu.broadcastChanges();
+                return single;
+            }
+        }
+        for (int i = 0; i < player.getInventory().offhand.size(); i++) {
+            ItemStack stack = player.getInventory().offhand.get(i);
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                ItemStack single = stack.copyWithCount(1);
+                stack.shrink(1);
+                player.inventoryMenu.broadcastChanges();
+                return single;
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     public static ItemStack findWeddingRing(ServerPlayer player) {
@@ -247,7 +288,7 @@ public final class McaCompat {
                                     .withStyle(ChatFormatting.RED));
                     return;
                 }
-                if (!hasWeddingRing(sender)) {
+                if (!hasTwoWeddingRings(sender)) {
                     sender.sendSystemMessage(
                             Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                                     .withStyle(ChatFormatting.RED));
@@ -419,7 +460,7 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasWeddingRing(sender)) {
+        if (!hasTwoWeddingRings(sender)) {
             sender.sendSystemMessage(
                     Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                             .withStyle(ChatFormatting.RED));
@@ -1038,7 +1079,7 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasWeddingRing(proposer)) {
+        if (!hasTwoWeddingRings(proposer)) {
             Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                     .withStyle(ChatFormatting.RED);
             sendMessageIfReal(proposer, ringMsg);
@@ -1149,7 +1190,7 @@ public final class McaCompat {
         if (PlayerSaveData.get(proposer).isMarried() || PlayerSaveData.get(responder).isMarried()) {
             return;
         }
-        if (!hasWeddingRing(proposer)) {
+        if (!hasTwoWeddingRings(proposer)) {
             Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                     .withStyle(ChatFormatting.RED);
             sendMessageIfReal(proposer, ringMsg);
@@ -1161,6 +1202,13 @@ public final class McaCompat {
 
         if (PlayerSaveData.get(responder).isMarriedTo(proposer.getUUID())) {
             BabyCooldownData.setCoupleSurname(proposer.server, proposer.getUUID(), responder.getUUID(), surname);
+            ItemStack givenRing = takeOneWeddingRing(proposer);
+            if (!givenRing.isEmpty() && !(responder instanceof FakePlayer)) {
+                if (!responder.addItem(givenRing)) {
+                    responder.drop(givenRing, false);
+                }
+                responder.inventoryMenu.broadcastChanges();
+            }
             String nameA = getResolvedName(proposer);
             String nameB = getResolvedName(responder);
             inscribeMarriageRing(proposer, nameA, nameB);

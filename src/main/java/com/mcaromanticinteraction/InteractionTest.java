@@ -681,7 +681,7 @@ public class InteractionTest {
         }
 
         boolean showMarry = mcaLoaded && engagedTogether && !marriedTogether;
-        boolean selfHasRing = mcaLoaded && McaCompat.hasWeddingRing(serverPlayer);
+        boolean selfHasRing = mcaLoaded && McaCompat.hasTwoWeddingRings(serverPlayer);
         boolean targetHasRing = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasWeddingRing(targetPlayer));
         boolean marryEnabled = showMarry && !senderMarried && !targetMarried && selfHasRing;

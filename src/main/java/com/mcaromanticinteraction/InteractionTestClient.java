@@ -18,6 +18,7 @@ import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import com.mcaromanticinteraction.compat.EmfCompat;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.neoforged.api.distmarker.Dist;
@@ -28,6 +29,8 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -89,6 +92,41 @@ public class InteractionTestClient {
             input.jumping = false;
             input.shiftKeyDown = false;
         }
+    }
+
+    @SubscribeEvent
+    static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+        if (ProposalAnimationManager.isLocalPlayerProposing()) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
+        if (ProposalAnimationManager.isLocalPlayerProposing()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onClientTickPre(ClientTickEvent.Pre event) {
+        if (!ProposalAnimationManager.isLocalPlayerProposing()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        while (mc.options.keySwapOffhand.consumeClick()) {
+            // Block swapping items to offhand while proposing
+        }
+        while (mc.options.keyDrop.consumeClick()) {
+            // Block dropping held item while proposing
+        }
+        for (KeyMapping hotbarKey : mc.options.keyHotbarSlots) {
+            while (hotbarKey.consumeClick()) {
+                // Block hotbar slot switching via number keys
+            }
+        }
+        ProposalAnimationManager.enforceLocalSlotLock(mc.player);
     }
 
     @SubscribeEvent
