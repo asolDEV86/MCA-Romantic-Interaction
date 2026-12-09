@@ -42,7 +42,7 @@ public final class HoldInteractHandler {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || mc.level == null || mc.player == null) {
+        if (mc.screen != null || mc.level == null || mc.player == null || ProposalAnimationManager.isLocalPlayerProposing()) {
             reset();
             return;
         }

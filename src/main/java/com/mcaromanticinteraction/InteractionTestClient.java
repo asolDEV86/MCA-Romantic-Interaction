@@ -18,12 +18,17 @@ import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import com.mcaromanticinteraction.compat.EmfCompat;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.player.Input;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
@@ -56,6 +61,48 @@ public class InteractionTestClient {
             HoldInteractHandler.reset();
             PartnerTagClientCache.clear();
             ProposalAnimationManager.clear();
+        });
+        MinecraftForge.EVENT_BUS.addListener((MovementInputUpdateEvent event) -> {
+            if (ProposalAnimationManager.isLocalPlayerProposing()) {
+                Input input = event.getInput();
+                input.forwardImpulse = 0.0f;
+                input.leftImpulse = 0.0f;
+                input.up = false;
+                input.down = false;
+                input.left = false;
+                input.right = false;
+                input.jumping = false;
+                input.shiftKeyDown = false;
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((InputEvent.InteractionKeyMappingTriggered event) -> {
+            if (ProposalAnimationManager.isLocalPlayerProposing()) {
+                event.setSwingHand(false);
+                event.setCanceled(true);
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((InputEvent.MouseScrollingEvent event) -> {
+            if (ProposalAnimationManager.isLocalPlayerProposing()) {
+                event.setCanceled(true);
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+            if (event.phase != TickEvent.Phase.START || !ProposalAnimationManager.isLocalPlayerProposing()) {
+                return;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            while (mc.options.keySwapOffhand.consumeClick()) {
+                // Block swapping items to offhand while proposing
+            }
+            while (mc.options.keyDrop.consumeClick()) {
+                // Block dropping held item while proposing
+            }
+            for (KeyMapping hotbarKey : mc.options.keyHotbarSlots) {
+                while (hotbarKey.consumeClick()) {
+                    // Block hotbar slot switching via number keys
+                }
+            }
+            ProposalAnimationManager.enforceLocalSlotLock(mc.player);
         });
         if (ModList.get().isLoaded("mca")) {
             MinecraftForge.EVENT_BUS.addListener(McaClientCompat::onItemTooltip);
