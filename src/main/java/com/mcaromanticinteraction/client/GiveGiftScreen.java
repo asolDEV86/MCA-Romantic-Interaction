@@ -85,6 +85,7 @@ public class GiveGiftScreen extends AbstractContainerScreen<GiveGiftMenu> {
         if (this.sendButton != null) {
             this.sendButton.active = this.menu.hasGift();
         }
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }

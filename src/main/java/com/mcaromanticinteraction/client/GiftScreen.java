@@ -68,6 +68,7 @@ public class GiftScreen extends AbstractContainerScreen<GiftMenu> {
         if (this.sealButton != null) {
             this.sealButton.active = this.menu.hasAnyItem();
         }
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }
