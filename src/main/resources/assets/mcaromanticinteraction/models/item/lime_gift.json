@@ -1,6 +1,0 @@
-﻿{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mcaromanticinteraction:item/lime_gift"
-  }
-}

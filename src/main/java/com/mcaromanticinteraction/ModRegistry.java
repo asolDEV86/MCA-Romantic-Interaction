@@ -61,45 +61,6 @@ public final class ModRegistry {
     public static final DeferredItem<GiftItem> WHITE_GIFT =
             ITEMS.register("white_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
 
-    public static final DeferredItem<GiftItem> LIGHT_GRAY_GIFT =
-            ITEMS.register("light_gray_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> GRAY_GIFT =
-            ITEMS.register("gray_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> BLACK_GIFT =
-            ITEMS.register("black_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> BROWN_GIFT =
-            ITEMS.register("brown_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> ORANGE_GIFT =
-            ITEMS.register("orange_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> YELLOW_GIFT =
-            ITEMS.register("yellow_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> LIME_GIFT =
-            ITEMS.register("lime_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> CYAN_GIFT =
-            ITEMS.register("cyan_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> LIGHT_BLUE_GIFT =
-            ITEMS.register("light_blue_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> BLUE_GIFT =
-            ITEMS.register("blue_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> PURPLE_GIFT =
-            ITEMS.register("purple_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> MAGENTA_GIFT =
-            ITEMS.register("magenta_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<GiftItem> PINK_GIFT =
-            ITEMS.register("pink_gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
     public static final DeferredHolder<MenuType<?>, MenuType<GiftMenu>> GIFT_MENU =
             MENUS.register("gift_menu", () -> IMenuTypeExtension.create(GiftMenu::fromNetwork));
 
@@ -117,19 +78,6 @@ public final class ModRegistry {
                         output.accept(GIFT.get());
                         output.accept(GREEN_GIFT.get());
                         output.accept(WHITE_GIFT.get());
-                        output.accept(LIGHT_GRAY_GIFT.get());
-                        output.accept(GRAY_GIFT.get());
-                        output.accept(BLACK_GIFT.get());
-                        output.accept(BROWN_GIFT.get());
-                        output.accept(ORANGE_GIFT.get());
-                        output.accept(YELLOW_GIFT.get());
-                        output.accept(LIME_GIFT.get());
-                        output.accept(CYAN_GIFT.get());
-                        output.accept(LIGHT_BLUE_GIFT.get());
-                        output.accept(BLUE_GIFT.get());
-                        output.accept(PURPLE_GIFT.get());
-                        output.accept(MAGENTA_GIFT.get());
-                        output.accept(PINK_GIFT.get());
                     })
                     .build());
 
