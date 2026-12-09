@@ -71,7 +71,7 @@ public class LetterEditScreen extends Screen {
     private final InteractionHand hand;
     private final Component ownerText;
 
-    private String text;
+    private String text = "";
     private String title = "";
     private boolean isModified;
     private boolean isSigning;
@@ -108,6 +108,7 @@ public class LetterEditScreen extends Screen {
         this.letterStack = letterStack;
         this.hand = hand;
         this.text = LetterItem.getText(letterStack);
+        this.pageEdit.setCursorToEnd();
         this.ownerText = Component.translatable("book.byAuthor", owner.getName()).withStyle(ChatFormatting.DARK_GRAY);
     }
 
