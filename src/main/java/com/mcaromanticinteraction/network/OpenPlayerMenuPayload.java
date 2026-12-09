@@ -36,7 +36,8 @@ public record OpenPlayerMenuPayload(
         boolean sameGender,
         boolean showDivorce,
         boolean selfHasDivorcePapers,
-        boolean targetHasDivorcePapers
+        boolean targetHasDivorcePapers,
+        boolean selfHasDiamond
 ) implements FabricPacket {
     public static final PacketType<OpenPlayerMenuPayload> TYPE = PacketType.create(
             new ResourceLocation(InteractionTest.MODID, "open_player_menu"),
@@ -74,6 +75,7 @@ public record OpenPlayerMenuPayload(
         buf.writeBoolean(this.showDivorce);
         buf.writeBoolean(this.selfHasDivorcePapers);
         buf.writeBoolean(this.targetHasDivorcePapers);
+        buf.writeBoolean(this.selfHasDiamond);
     }
 
     public static OpenPlayerMenuPayload read(FriendlyByteBuf buf) {
@@ -98,6 +100,7 @@ public record OpenPlayerMenuPayload(
                 buf.readBoolean(),
                 buf.readVarInt(),
                 buf.readVarInt(),
+                buf.readBoolean(),
                 buf.readBoolean(),
                 buf.readBoolean(),
                 buf.readBoolean(),

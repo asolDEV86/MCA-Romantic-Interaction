@@ -58,7 +58,9 @@ public record PlayerInteractionPayload(UUID targetUuid, Action action) implement
                 case MCA_ADOPT_GIRL -> McaCompat.sendAdoptRequest(sender, target, true);
                 case MCA_ADOPT_BOY -> McaCompat.sendAdoptRequest(sender, target, false);
                 case MCA_KISS -> McaCompat.performKiss(sender, target);
+                case MCA_GIFT_DIAMOND -> McaCompat.performDiamondGift(sender, target);
                 case MCA_DIVORCE -> McaCompat.sendDivorceRequest(sender, target);
+                case MCA_BREAK_UP -> McaCompat.performBreakUp(sender, target);
             }
             return;
         }
@@ -77,7 +79,9 @@ public record PlayerInteractionPayload(UUID targetUuid, Action action) implement
         MCA_ADOPT_GIRL,
         MCA_ADOPT_BOY,
         MCA_KISS,
-        MCA_DIVORCE;
+        MCA_GIFT_DIAMOND,
+        MCA_DIVORCE,
+        MCA_BREAK_UP;
 
         public static Action fromId(int id) {
             Action[] values = values();

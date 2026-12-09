@@ -18,11 +18,16 @@ import com.mcaromanticinteraction.network.DivorcePaymentResponsePayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
 import com.mcaromanticinteraction.network.DivorceSignatureSubmitPayload;
 import com.mcaromanticinteraction.network.EndPlayerInteractionPayload;
+import com.mcaromanticinteraction.network.MarriageSurnameConfirmPayload;
+import com.mcaromanticinteraction.network.MarriageSurnameConfirmResponsePayload;
+import com.mcaromanticinteraction.network.MarriageSurnamePromptPayload;
+import com.mcaromanticinteraction.network.MarriageSurnameSubmitPayload;
 import com.mcaromanticinteraction.network.OpenPlayerMenuPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestResponsePayload;
 import com.mcaromanticinteraction.network.PartnerTagsPayload;
 import com.mcaromanticinteraction.network.PlayerInteractionPayload;
+import com.mcaromanticinteraction.network.ProposalAnimationPayload;
 import com.mcaromanticinteraction.network.RequestPlayerMenuPayload;
 import com.mojang.logging.LogUtils;
 
@@ -33,6 +38,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
@@ -73,15 +79,22 @@ public class InteractionTest implements ModInitializer {
     private static Consumer<DivorcePaymentPayload> divorcePaymentHandler = payload -> {};
     private static Consumer<DivorceSignaturePayload> divorceSignatureHandler = payload -> {};
     private static Consumer<PartnerTagsPayload> partnerTagsHandler = payload -> {};
+    private static Consumer<MarriageSurnamePromptPayload> marriageSurnamePromptHandler = payload -> {};
+    private static Consumer<MarriageSurnameConfirmPayload> marriageSurnameConfirmHandler = payload -> {};
+    private static Consumer<ProposalAnimationPayload> proposalAnimationHandler = payload -> {};
     private static Runnable closeInteractionMenuHandler = () -> {};
     private static Function<UUID, String> clientPartnerInitialLookup = uuid -> "";
+    private static Function<UUID, String> clientSurnameLookup = uuid -> "";
 
     public static final double MAX_INTERACT_DISTANCE_SQR = 64.0;
+    private static final int TEST_POSE_DURATION_TICKS = 15 * 20;
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_INITIATOR = new HashMap<>();
     private static final Map<UUID, UUID> ACTIVE_INTERACTION_BY_TARGET = new HashMap<>();
+    private static final Map<UUID, Integer> ACTIVE_TEST_POSES = new HashMap<>();
 
     @Override
     public void onInitialize() {
+        ModRegistry.register();
         registerPayloads();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 registerCommands(dispatcher));
@@ -151,6 +164,34 @@ public class InteractionTest implements ModInitializer {
         clientPartnerInitialLookup = lookup;
     }
 
+    public static void setClientSurnameLookup(Function<UUID, String> lookup) {
+        clientSurnameLookup = lookup;
+    }
+
+    public static void setMarriageSurnamePromptHandler(Consumer<MarriageSurnamePromptPayload> handler) {
+        marriageSurnamePromptHandler = handler;
+    }
+
+    public static void handleMarriageSurnamePromptClient(MarriageSurnamePromptPayload payload) {
+        marriageSurnamePromptHandler.accept(payload);
+    }
+
+    public static void setMarriageSurnameConfirmHandler(Consumer<MarriageSurnameConfirmPayload> handler) {
+        marriageSurnameConfirmHandler = handler;
+    }
+
+    public static void handleMarriageSurnameConfirmClient(MarriageSurnameConfirmPayload payload) {
+        marriageSurnameConfirmHandler.accept(payload);
+    }
+
+    public static void setProposalAnimationHandler(Consumer<ProposalAnimationPayload> handler) {
+        proposalAnimationHandler = handler;
+    }
+
+    public static void handleProposalAnimationClient(ProposalAnimationPayload payload) {
+        proposalAnimationHandler.accept(payload);
+    }
+
     public static void setCloseInteractionMenuHandler(Runnable handler) {
         closeInteractionMenuHandler = handler;
     }
@@ -188,6 +229,14 @@ public class InteractionTest implements ModInitializer {
                 EndPlayerInteractionPayload.TYPE,
                 (packet, player, responseSender) -> packet.handleOnServer(player)
         );
+        ServerPlayNetworking.registerGlobalReceiver(
+                MarriageSurnameSubmitPayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player, responseSender)
+        );
+        ServerPlayNetworking.registerGlobalReceiver(
+                MarriageSurnameConfirmResponsePayload.TYPE,
+                (packet, player, responseSender) -> packet.handleOnServer(player, responseSender)
+        );
     }
 
     private void onServerTick(MinecraftServer server) {
@@ -195,6 +244,7 @@ public class InteractionTest implements ModInitializer {
         if (FabricLoader.getInstance().isModLoaded("mca")) {
             McaCompat.tick(server);
         }
+        tickTestPoses(server);
         if (server.getTickCount() % 5 == 0) {
             tickInteractionSessions(server);
         }
@@ -205,10 +255,37 @@ public class InteractionTest implements ModInitializer {
             return baseName;
         }
         String initial = resolvePartnerInitial(player);
-        if (initial.isEmpty()) {
+        String surname = resolveSurname(player);
+        if (initial.isEmpty() && surname.isEmpty()) {
             return baseName;
         }
-        return formatNameWithInitial(baseName, initial);
+        return formatNameWithInitialAndSurname(baseName, initial, surname);
+    }
+
+    private static String resolveSurname(Player player) {
+        if (!FabricLoader.getInstance().isModLoaded("mca")) {
+            return "";
+        }
+        if (player.level().isClientSide()) {
+            return clientSurnameLookup.apply(player.getUUID());
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            return McaCompat.getSurname(serverPlayer);
+        }
+        return "";
+    }
+
+    private static Component formatNameWithInitialAndSurname(Component baseName, String initial, String surname) {
+        net.minecraft.network.chat.MutableComponent result = Component.empty();
+        if (!surname.isEmpty()) {
+            String surnameInitial = surname.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+            result.append(Component.literal("[" + surnameInitial + "] ").withStyle(ChatFormatting.GOLD));
+        }
+        if (!initial.isEmpty()) {
+            result.append(Component.literal("[" + initial + "] ").withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        result.append(baseName);
+        return result;
     }
 
     private static String resolvePartnerInitial(Player player) {
@@ -237,6 +314,8 @@ public class InteractionTest implements ModInitializer {
                                 .executes(ctx -> spawnDebugPlayer(ctx.getSource(), true)))
                         .then(Commands.literal("playerm")
                                 .executes(ctx -> spawnDebugPlayer(ctx.getSource(), false)))
+                        .then(Commands.literal("testpose")
+                                .executes(ctx -> triggerTestPose(ctx.getSource())))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .then(Commands.literal("cleartstatus")
                                         .executes(ctx -> clearTargetStatus(
@@ -244,6 +323,56 @@ public class InteractionTest implements ModInitializer {
                                                 EntityArgument.getPlayer(ctx, "target")
                                         ))))
         );
+    }
+
+    private static int triggerTestPose(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("This command must be run by a player."));
+            return 0;
+        }
+        ItemStack ring = ItemStack.EMPTY;
+        if (FabricLoader.getInstance().isModLoaded("mca")) {
+            ring = McaCompat.findWeddingRing(player);
+            if (ring.isEmpty()) {
+                ring = McaCompat.createWeddingRingIcon();
+            }
+        }
+        ACTIVE_TEST_POSES.put(player.getUUID(), player.server.getTickCount() + TEST_POSE_DURATION_TICKS);
+        ProposalAnimationPayload payload =
+                new ProposalAnimationPayload(player.getUUID(), true, player.getYRot(), ring);
+        ServerPlayNetworking.send(player, payload);
+        for (ServerPlayer tracker : PlayerLookup.tracking(player)) {
+            ServerPlayNetworking.send(tracker, payload);
+        }
+        source.sendSuccess(
+                () -> Component.literal("Proposal pose active for 15 seconds.").withStyle(ChatFormatting.GREEN),
+                false
+        );
+        return 1;
+    }
+
+    private static void tickTestPoses(MinecraftServer server) {
+        if (ACTIVE_TEST_POSES.isEmpty()) {
+            return;
+        }
+        int currentTick = server.getTickCount();
+        Iterator<Map.Entry<UUID, Integer>> iterator = ACTIVE_TEST_POSES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, Integer> entry = iterator.next();
+            if (currentTick < entry.getValue()) {
+                continue;
+            }
+            iterator.remove();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player != null) {
+                ProposalAnimationPayload payload =
+                        new ProposalAnimationPayload(player.getUUID(), false, player.getYRot(), ItemStack.EMPTY);
+                ServerPlayNetworking.send(player, payload);
+                for (ServerPlayer tracker : PlayerLookup.tracking(player)) {
+                    ServerPlayNetworking.send(tracker, payload);
+                }
+            }
+        }
     }
 
     private static int clearTargetStatus(CommandSourceStack source, ServerPlayer target) {
@@ -515,6 +644,7 @@ public class InteractionTest implements ModInitializer {
         boolean selfHasDivorcePapers = mcaLoaded && McaCompat.hasDivorcePapers(serverPlayer);
         boolean targetHasDivorcePapers = mcaLoaded && (!(target instanceof ServerPlayer targetPlayer)
                 || McaCompat.hasDivorcePapers(targetPlayer));
+        boolean selfHasDiamond = mcaLoaded && McaCompat.hasDiamond(serverPlayer);
         String targetName = mcaLoaded && target instanceof ServerPlayer targetPlayer
                 ? McaCompat.getResolvedName(targetPlayer)
                 : target.getName().getString();
@@ -544,7 +674,8 @@ public class InteractionTest implements ModInitializer {
                         sameGender,
                         marriedTogether,
                         selfHasDivorcePapers,
-                        targetHasDivorcePapers
+                        targetHasDivorcePapers,
+                        selfHasDiamond
                 )
         );
     }

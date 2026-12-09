@@ -11,6 +11,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +25,7 @@ import net.minecraft.world.item.Items;
 public class CelebrationManager {
     private static final int MARRIAGE_FIREWORKS_DURATION_TICKS = 40; // 2 seconds
     private static final int MARRIAGE_FIREWORKS_INTERVAL_TICKS = 8;
+    private static final int MARRIAGE_MUSIC_DURATION_TICKS = 100; // 5 seconds
     private static final int BABY_HEARTS_DURATION_TICKS = 100; // 5 seconds
     private static final int BABY_HEARTS_INTERVAL_TICKS = 5;
 
@@ -29,6 +33,7 @@ public class CelebrationManager {
 
     private enum EffectType {
         MARRIAGE_FIREWORKS,
+        MARRIAGE_MUSIC,
         BABY_HEARTS
     }
 
@@ -57,6 +62,16 @@ public class CelebrationManager {
                 EffectType.MARRIAGE_FIREWORKS,
                 MARRIAGE_FIREWORKS_DURATION_TICKS,
                 MARRIAGE_FIREWORKS_INTERVAL_TICKS
+        ));
+    }
+
+    public static void startMarriageMusic(ServerPlayer playerA, ServerPlayer playerB) {
+        ACTIVE_CELEBRATIONS.add(new ActiveCelebration(
+                playerA.getUUID(),
+                playerB.getUUID(),
+                EffectType.MARRIAGE_MUSIC,
+                MARRIAGE_MUSIC_DURATION_TICKS,
+                1
         ));
     }
 
@@ -94,8 +109,70 @@ public class CelebrationManager {
     }
 
     private static void triggerForPlayers(MinecraftServer server, ActiveCelebration celebration) {
-        triggerForEntity(findTarget(server, celebration.playerA), celebration.type);
-        triggerForEntity(findTarget(server, celebration.playerB), celebration.type);
+        Entity entityA = findTarget(server, celebration.playerA);
+        Entity entityB = findTarget(server, celebration.playerB);
+        if (celebration.type == EffectType.MARRIAGE_MUSIC) {
+            playWeddingMusicTick(entityA, entityB, celebration.tickCounter);
+            return;
+        }
+        triggerForEntity(entityA, celebration.type);
+        triggerForEntity(entityB, celebration.type);
+    }
+
+    private static void playWeddingMusicTick(Entity entityA, Entity entityB, int tick) {
+        int leadNote = -1;
+        int harmonyNote = -1;
+        boolean chime = false;
+
+        switch (tick) {
+            case 0 -> { leadNote = 6; harmonyNote = 1; }
+            case 14 -> { leadNote = 11; harmonyNote = 6; }
+            case 24 -> leadNote = 11;
+            case 28 -> { leadNote = 11; harmonyNote = 6; chime = true; }
+            case 50 -> { leadNote = 6; harmonyNote = 1; }
+            case 64 -> { leadNote = 13; harmonyNote = 10; }
+            case 74 -> leadNote = 10;
+            case 78 -> { leadNote = 11; harmonyNote = 6; chime = true; }
+            default -> { return; }
+        }
+
+        playWeddingChordAt(entityA, leadNote, harmonyNote, chime);
+        if (entityB != null && (entityA == null || entityB.level() != entityA.level() || entityA.distanceToSqr(entityB) > 576.0)) {
+            playWeddingChordAt(entityB, leadNote, harmonyNote, chime);
+        }
+    }
+
+    private static void playWeddingChordAt(Entity target, int leadNote, int harmonyNote, boolean chime) {
+        if (target == null || !target.isAlive() || !(target.level() instanceof ServerLevel)) {
+            return;
+        }
+        if (leadNote >= 0) {
+            playNoteAt(target, SoundEvents.NOTE_BLOCK_BELL.value(), leadNote, 0.9f);
+            playNoteAt(target, SoundEvents.NOTE_BLOCK_HARP.value(), leadNote, 0.7f);
+        }
+        if (harmonyNote >= 0) {
+            playNoteAt(target, SoundEvents.NOTE_BLOCK_HARP.value(), harmonyNote, 0.65f);
+        }
+        if (chime && leadNote >= 0) {
+            playNoteAt(target, SoundEvents.NOTE_BLOCK_CHIME.value(), leadNote, 0.75f);
+        }
+    }
+
+    private static void playNoteAt(Entity target, SoundEvent sound, int note, float volume) {
+        if (target == null || !target.isAlive() || !(target.level() instanceof ServerLevel level)) {
+            return;
+        }
+        float pitch = (float) Math.pow(2.0, (note - 12) / 12.0);
+        level.playSound(
+                null,
+                target.getX(),
+                target.getY(),
+                target.getZ(),
+                sound,
+                SoundSource.RECORDS,
+                volume,
+                pitch
+        );
     }
 
     private static Entity findTarget(MinecraftServer server, UUID uuid) {
@@ -118,16 +195,17 @@ public class CelebrationManager {
         }
         switch (type) {
             case MARRIAGE_FIREWORKS -> spawnCelebrationFirework(level, target);
+            case MARRIAGE_MUSIC -> {}
             case BABY_HEARTS -> level.sendParticles(
                     ParticleTypes.HEART,
                     target.getX(),
-                    target.getY() + 1.25,
+                    target.getY() + target.getBbHeight() + 0.65,
                     target.getZ(),
-                    6,
-                    0.45,
-                    0.45,
-                    0.45,
-                    0.05
+                    4,
+                    0.25,
+                    0.10,
+                    0.25,
+                    0.02
             );
         }
     }
