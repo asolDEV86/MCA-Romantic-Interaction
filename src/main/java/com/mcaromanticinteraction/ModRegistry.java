@@ -11,7 +11,6 @@ package com.mcaromanticinteraction;
 
 import com.mcaromanticinteraction.compat.McaCompat;
 import com.mcaromanticinteraction.item.GiftItem;
-import com.mcaromanticinteraction.item.LetterItem;
 import com.mcaromanticinteraction.menu.GiftMenu;
 import com.mcaromanticinteraction.menu.GiveGiftMenu;
 import com.mojang.serialization.Codec;
@@ -50,34 +49,11 @@ public final class ModRegistry {
                     .persistent(Codec.STRING)
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> LETTER_TEXT =
-            DATA_COMPONENTS.registerComponentType("letter_text", builder -> builder
-                    .persistent(Codec.STRING)
-                    .networkSynchronized(ByteBufCodecs.STRING_UTF8));
-
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LETTER_SIGNED =
-            DATA_COMPONENTS.registerComponentType("letter_signed", builder -> builder
-                    .persistent(Codec.BOOL)
-                    .networkSynchronized(ByteBufCodecs.BOOL));
-
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> LETTER_TITLE =
-            DATA_COMPONENTS.registerComponentType("letter_title", builder -> builder
-                    .persistent(Codec.STRING)
-                    .networkSynchronized(ByteBufCodecs.STRING_UTF8));
-
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> LETTER_AUTHOR =
-            DATA_COMPONENTS.registerComponentType("letter_author", builder -> builder
-                    .persistent(Codec.STRING)
-                    .networkSynchronized(ByteBufCodecs.STRING_UTF8));
-
     public static final DeferredItem<Item> UNWRAPPED_GIFT =
             ITEMS.register("unwrapped_gift", () -> new Item(new Item.Properties()));
 
     public static final DeferredItem<GiftItem> GIFT =
             ITEMS.register("gift", () -> new GiftItem(new Item.Properties().stacksTo(1)));
-
-    public static final DeferredItem<LetterItem> LETTER =
-            ITEMS.register("letter", () -> new LetterItem(new Item.Properties().stacksTo(1)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<GiftMenu>> GIFT_MENU =
             MENUS.register("gift_menu", () -> IMenuTypeExtension.create(GiftMenu::fromNetwork));
@@ -94,7 +70,6 @@ public final class ModRegistry {
                     .displayItems((parameters, output) -> {
                         output.accept(UNWRAPPED_GIFT.get());
                         output.accept(GIFT.get());
-                        output.accept(LETTER.get());
                     })
                     .build());
 
