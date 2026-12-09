@@ -112,28 +112,43 @@ public final class ProposalAnimationManager {
             return;
         }
 
+        model.head.x = Mth.lerp(w, model.head.x, 0.0f);
         model.head.y = Mth.lerp(w, model.head.y, TORSO_DROP_Y);
+        model.head.z = Mth.lerp(w, model.head.z, 0.0f);
+        model.head.zRot = Mth.lerp(w, model.head.zRot, 0.0f);
+
+        model.body.x = Mth.lerp(w, model.body.x, 0.0f);
         model.body.y = Mth.lerp(w, model.body.y, TORSO_DROP_Y);
+        model.body.z = Mth.lerp(w, model.body.z, 0.0f);
+        model.body.xRot = Mth.lerp(w, model.body.xRot, 0.0f);
+        model.body.yRot = Mth.lerp(w, model.body.yRot, 0.0f);
+        model.body.zRot = Mth.lerp(w, model.body.zRot, 0.0f);
         if (cloak != null) {
             cloak.y = Mth.lerp(w, cloak.y, TORSO_DROP_Y);
         }
 
+        model.leftArm.x = Mth.lerp(w, model.leftArm.x, 5.0f);
         model.leftArm.y = Mth.lerp(w, model.leftArm.y, 2.0f + TORSO_DROP_Y);
+        model.leftArm.z = Mth.lerp(w, model.leftArm.z, 0.0f);
         model.leftArm.xRot = Mth.lerp(w, model.leftArm.xRot, LEFT_ARM_X_ROT);
         model.leftArm.yRot = Mth.lerp(w, model.leftArm.yRot, LEFT_ARM_Y_ROT);
         model.leftArm.zRot = Mth.lerp(w, model.leftArm.zRot, LEFT_ARM_Z_ROT);
 
+        model.rightArm.x = Mth.lerp(w, model.rightArm.x, -5.0f);
         model.rightArm.y = Mth.lerp(w, model.rightArm.y, 2.0f + TORSO_DROP_Y);
+        model.rightArm.z = Mth.lerp(w, model.rightArm.z, 0.0f);
         model.rightArm.xRot = Mth.lerp(w, model.rightArm.xRot, RIGHT_ARM_X_ROT);
         model.rightArm.yRot = Mth.lerp(w, model.rightArm.yRot, RIGHT_ARM_Y_ROT);
         model.rightArm.zRot = Mth.lerp(w, model.rightArm.zRot, RIGHT_ARM_Z_ROT);
 
+        model.leftLeg.x = Mth.lerp(w, model.leftLeg.x, 1.9f);
         model.leftLeg.y = Mth.lerp(w, model.leftLeg.y, LEFT_LEG_Y);
         model.leftLeg.z = Mth.lerp(w, model.leftLeg.z, LEFT_LEG_Z);
         model.leftLeg.xRot = Mth.lerp(w, model.leftLeg.xRot, LEFT_LEG_X_ROT);
         model.leftLeg.yRot = Mth.lerp(w, model.leftLeg.yRot, 0.0f);
         model.leftLeg.zRot = Mth.lerp(w, model.leftLeg.zRot, 0.0f);
 
+        model.rightLeg.x = Mth.lerp(w, model.rightLeg.x, -1.9f);
         model.rightLeg.y = Mth.lerp(w, model.rightLeg.y, RIGHT_LEG_Y);
         model.rightLeg.z = Mth.lerp(w, model.rightLeg.z, RIGHT_LEG_Z);
         model.rightLeg.xRot = Mth.lerp(w, model.rightLeg.xRot, RIGHT_LEG_X_ROT);
