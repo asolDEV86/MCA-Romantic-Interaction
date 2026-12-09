@@ -141,6 +141,20 @@ public final class McaCompat {
         return hasInventoryItem(player, stack -> stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG));
     }
 
+    public static ItemStack findWeddingRing(ServerPlayer player) {
+        for (ItemStack stack : player.getInventory().items) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                return stack.copyWithCount(1);
+            }
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                return stack.copyWithCount(1);
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     public static ItemStack createWeddingRingIcon() {
         return new ItemStack(ItemsMCA.WEDDING_RING);
     }
@@ -405,7 +419,7 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasWeddingRing(sender) || !hasWeddingRing(target)) {
+        if (!hasWeddingRing(sender)) {
             sender.sendSystemMessage(
                     Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                             .withStyle(ChatFormatting.RED));
@@ -1024,11 +1038,10 @@ public final class McaCompat {
                             .withStyle(ChatFormatting.RED));
             return;
         }
-        if (!hasWeddingRing(proposer) || (!(responder instanceof FakePlayer) && !hasWeddingRing(responder))) {
+        if (!hasWeddingRing(proposer)) {
             Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                     .withStyle(ChatFormatting.RED);
             sendMessageIfReal(proposer, ringMsg);
-            sendMessageIfReal(responder, ringMsg);
             return;
         }
 
@@ -1136,11 +1149,10 @@ public final class McaCompat {
         if (PlayerSaveData.get(proposer).isMarried() || PlayerSaveData.get(responder).isMarried()) {
             return;
         }
-        if (!hasWeddingRing(proposer) || (!(responder instanceof FakePlayer) && !hasWeddingRing(responder))) {
+        if (!hasWeddingRing(proposer)) {
             Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
                     .withStyle(ChatFormatting.RED);
             sendMessageIfReal(proposer, ringMsg);
-            sendMessageIfReal(responder, ringMsg);
             return;
         }
 
@@ -1659,9 +1671,10 @@ public final class McaCompat {
         if (proposer == null || proposer instanceof FakePlayer) {
             return;
         }
+        ItemStack ring = active ? findWeddingRing(proposer) : ItemStack.EMPTY;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(
                 proposer,
-                new ProposalAnimationPayload(proposer.getUUID(), active)
+                new ProposalAnimationPayload(proposer.getUUID(), active, ring)
         );
     }
 

@@ -11,14 +11,34 @@ package com.mcaromanticinteraction.mixin;
 
 import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerModel.class)
 public class PlayerModelMixin<T extends LivingEntity> {
+    @Shadow
+    @Final
+    private ModelPart cloak;
+
+    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
+    private void mcaromanticinteraction$resetCloakOffset(
+            T entity,
+            float limbSwing,
+            float limbSwingAmount,
+            float ageInTicks,
+            float netHeadYaw,
+            float headPitch,
+            CallbackInfo ci
+    ) {
+        this.cloak.y = 0.0f;
+    }
+
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void mcaromanticinteraction$applyProposalPose(
             T entity,
@@ -29,6 +49,6 @@ public class PlayerModelMixin<T extends LivingEntity> {
             float headPitch,
             CallbackInfo ci
     ) {
-        ProposalAnimationManager.applyToModel((PlayerModel<?>) (Object) this, entity);
+        ProposalAnimationManager.applyToModel((PlayerModel<?>) (Object) this, this.cloak, entity);
     }
 }

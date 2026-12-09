@@ -460,22 +460,15 @@ public class PlayerInteractionScreen extends Screen {
             return;
         }
         int selfBoxX = this.marryButtonRightX + RING_BOX_GAP;
-        int targetBoxX = selfBoxX + RING_BOX_SIZE + RING_BOX_PAIR_GAP;
         int boxY = this.marryButtonY;
 
         renderItemStatusBox(guiGraphics, selfBoxX, boxY, this.weddingRingStack, this.selfHasRing);
-        renderItemStatusBox(guiGraphics, targetBoxX, boxY, this.weddingRingStack, this.targetHasRing);
 
         if (isInsideBox(selfBoxX, boxY, mouseX, mouseY)) {
             String key = this.selfHasRing
                     ? "screen.mcaromanticinteraction.wedding_ring.self_ok"
                     : "screen.mcaromanticinteraction.wedding_ring.self_missing";
             guiGraphics.renderTooltip(this.font, Component.translatable(key), mouseX, mouseY);
-        } else if (isInsideBox(targetBoxX, boxY, mouseX, mouseY)) {
-            String key = this.targetHasRing
-                    ? "screen.mcaromanticinteraction.wedding_ring.target_ok"
-                    : "screen.mcaromanticinteraction.wedding_ring.target_missing";
-            guiGraphics.renderTooltip(this.font, Component.translatable(key, this.targetName), mouseX, mouseY);
         }
     }
 

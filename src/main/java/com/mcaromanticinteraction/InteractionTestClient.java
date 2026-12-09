@@ -18,6 +18,7 @@ import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,6 +27,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -71,6 +73,21 @@ public class InteractionTestClient {
     private void registerMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModRegistry.GIFT_MENU.get(), GiftScreen::new);
         event.register(ModRegistry.GIVE_GIFT_MENU.get(), GiveGiftScreen::new);
+    }
+
+    @SubscribeEvent
+    static void onMovementInputUpdate(MovementInputUpdateEvent event) {
+        if (ProposalAnimationManager.isLocalPlayerProposing()) {
+            Input input = event.getInput();
+            input.forwardImpulse = 0.0f;
+            input.leftImpulse = 0.0f;
+            input.up = false;
+            input.down = false;
+            input.left = false;
+            input.right = false;
+            input.jumping = false;
+            input.shiftKeyDown = false;
+        }
     }
 
     @SubscribeEvent

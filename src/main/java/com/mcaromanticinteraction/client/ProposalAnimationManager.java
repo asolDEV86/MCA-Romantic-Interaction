@@ -14,10 +14,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Smoothly interpolates a player into and out of the kneeling marriage proposal pose from dsds.bbmodel.
@@ -43,7 +46,7 @@ public final class ProposalAnimationManager {
     private static final float RIGHT_LEG_Z = -4.5f;
     private static final float RIGHT_LEG_X_ROT = (float) Math.toRadians(22.5);
 
-    private record AnimState(boolean active, long startTimeMs, float startWeight) {}
+    private record AnimState(boolean active, long startTimeMs, float startWeight, ItemStack ringStack) {}
 
     private static final Map<UUID, AnimState> STATES = new HashMap<>();
 
@@ -53,11 +56,29 @@ public final class ProposalAnimationManager {
     public static void handlePayload(ProposalAnimationPayload payload) {
         long now = Util.getMillis();
         float currentWeight = getBlendWeight(payload.playerUuid(), now);
-        STATES.put(payload.playerUuid(), new AnimState(payload.active(), now, currentWeight));
+        ItemStack ring = payload.active() ? payload.ringStack() : ItemStack.EMPTY;
+        STATES.put(payload.playerUuid(), new AnimState(payload.active(), now, currentWeight, ring));
     }
 
     public static void clear() {
         STATES.clear();
+    }
+
+    public static boolean isLocalPlayerProposing() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return false;
+        }
+        AnimState state = STATES.get(mc.player.getUUID());
+        return state != null && state.active();
+    }
+
+    public static ItemStack getRingStack(UUID playerUuid) {
+        AnimState state = STATES.get(playerUuid);
+        if (state == null || !state.active()) {
+            return ItemStack.EMPTY;
+        }
+        return state.ringStack();
     }
 
     public static float getBlendWeight(UUID playerUuid) {
@@ -82,7 +103,7 @@ public final class ProposalAnimationManager {
         return weight;
     }
 
-    public static void applyToModel(PlayerModel<?> model, LivingEntity entity) {
+    public static void applyToModel(PlayerModel<?> model, ModelPart cloak, LivingEntity entity) {
         if (!(entity instanceof Player player) || player.isSleeping() || player.isSwimming() || player.isPassenger()) {
             return;
         }
@@ -93,6 +114,9 @@ public final class ProposalAnimationManager {
 
         model.head.y = Mth.lerp(w, model.head.y, TORSO_DROP_Y);
         model.body.y = Mth.lerp(w, model.body.y, TORSO_DROP_Y);
+        if (cloak != null) {
+            cloak.y = Mth.lerp(w, cloak.y, TORSO_DROP_Y);
+        }
 
         model.leftArm.y = Mth.lerp(w, model.leftArm.y, 2.0f + TORSO_DROP_Y);
         model.leftArm.xRot = Mth.lerp(w, model.leftArm.xRot, LEFT_ARM_X_ROT);
