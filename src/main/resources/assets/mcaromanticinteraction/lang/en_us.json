@@ -163,5 +163,8 @@
   "screen.mcaromanticinteraction.give_gift.send": "Give Gift",
   "message.mcaromanticinteraction.gift.target_too_far": "The player is too far away to receive the gift.",
   "message.mcaromanticinteraction.mca.give_gift_sender": "You gave a gift to %s ♥",
-  "message.mcaromanticinteraction.mca.give_gift_target": "%s gave you a gift ♥"
+  "message.mcaromanticinteraction.mca.give_gift_target": "%s gave you a gift ♥",
+  "item.mcaromanticinteraction.letter": "Letter",
+  "screen.mcaromanticinteraction.letter.edit_title": "Enter Letter Title:",
+  "screen.mcaromanticinteraction.letter.finalize_warning": "Note! When you sign the letter, it will no longer be editable."
 }

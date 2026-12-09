@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -29,6 +30,7 @@ import com.mcaromanticinteraction.network.PartnerTagsPayload;
 import com.mcaromanticinteraction.network.PlayerInteractionPayload;
 import com.mcaromanticinteraction.network.ProposalAnimationPayload;
 import com.mcaromanticinteraction.network.RequestPlayerMenuPayload;
+import com.mcaromanticinteraction.network.SaveLetterPayload;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.ChatFormatting;
@@ -39,6 +41,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -84,6 +87,7 @@ public class InteractionTest {
     private static Consumer<MarriageSurnamePromptPayload> marriageSurnamePromptHandler = payload -> {};
     private static Consumer<MarriageSurnameConfirmPayload> marriageSurnameConfirmHandler = payload -> {};
     private static Consumer<ProposalAnimationPayload> proposalAnimationHandler = payload -> {};
+    private static BiConsumer<ItemStack, InteractionHand> openLetterHandler = (stack, hand) -> {};
     private static Runnable closeInteractionMenuHandler = () -> {};
     private static Function<UUID, String> clientPartnerInitialLookup = uuid -> "";
     private static Function<UUID, String> clientSurnameLookup = uuid -> "";
@@ -181,6 +185,14 @@ public class InteractionTest {
         proposalAnimationHandler.accept(payload);
     }
 
+    public static void setOpenLetterHandler(BiConsumer<ItemStack, InteractionHand> handler) {
+        openLetterHandler = handler;
+    }
+
+    public static void handleOpenLetterClient(ItemStack stack, InteractionHand hand) {
+        openLetterHandler.accept(stack, hand);
+    }
+
     public static void setCloseInteractionMenuHandler(Runnable handler) {
         closeInteractionMenuHandler = handler;
     }
@@ -235,6 +247,11 @@ public class InteractionTest {
                 MarriageSurnameConfirmResponsePayload.TYPE,
                 MarriageSurnameConfirmResponsePayload.STREAM_CODEC,
                 MarriageSurnameConfirmResponsePayload::handleOnServer
+        );
+        registrar.playToServer(
+                SaveLetterPayload.TYPE,
+                SaveLetterPayload.STREAM_CODEC,
+                SaveLetterPayload::handleOnServer
         );
         registrar.playToClient(
                 CloseInteractionMenuPayload.TYPE,

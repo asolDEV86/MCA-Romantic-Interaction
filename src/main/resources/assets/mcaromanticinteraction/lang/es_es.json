@@ -155,5 +155,8 @@
   "screen.mcaromanticinteraction.give_gift.send": "Dar regalo",
   "message.mcaromanticinteraction.gift.target_too_far": "El jugador está demasiado lejos para darle el regalo.",
   "message.mcaromanticinteraction.mca.give_gift_sender": "Le diste un regalo a %s ♥",
-  "message.mcaromanticinteraction.mca.give_gift_target": "%s te dio un regalo ♥"
+  "message.mcaromanticinteraction.mca.give_gift_target": "%s te dio un regalo ♥",
+  "item.mcaromanticinteraction.letter": "Carta",
+  "screen.mcaromanticinteraction.letter.edit_title": "Escribe el título de la carta:",
+  "screen.mcaromanticinteraction.letter.finalize_warning": "¡Nota! Al firmar la carta ya no se podrá volver a editar."
 }

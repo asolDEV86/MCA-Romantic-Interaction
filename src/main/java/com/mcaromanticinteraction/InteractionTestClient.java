@@ -9,6 +9,8 @@ import com.mcaromanticinteraction.client.DivorceSignatureScreen;
 import com.mcaromanticinteraction.client.GiftScreen;
 import com.mcaromanticinteraction.client.GiveGiftScreen;
 import com.mcaromanticinteraction.client.HoldInteractHandler;
+import com.mcaromanticinteraction.client.LetterEditScreen;
+import com.mcaromanticinteraction.client.LetterViewScreen;
 import com.mcaromanticinteraction.client.MarriageSurnameConfirmScreen;
 import com.mcaromanticinteraction.client.MarriageSurnameScreen;
 import com.mcaromanticinteraction.client.PartnerRequestScreen;
@@ -17,6 +19,7 @@ import com.mcaromanticinteraction.client.PlayerInteractionScreen;
 import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import com.mcaromanticinteraction.compat.EmfCompat;
 import com.mcaromanticinteraction.compat.McaClientCompat;
+import com.mcaromanticinteraction.item.LetterItem;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -51,6 +54,14 @@ public class InteractionTestClient {
         InteractionTest.setMarriageSurnamePromptHandler(MarriageSurnameScreen::open);
         InteractionTest.setMarriageSurnameConfirmHandler(MarriageSurnameConfirmScreen::open);
         InteractionTest.setProposalAnimationHandler(ProposalAnimationManager::handlePayload);
+        InteractionTest.setOpenLetterHandler((stack, hand) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null) {
+                mc.setScreen(LetterItem.isSigned(stack)
+                        ? new LetterViewScreen(stack)
+                        : new LetterEditScreen(mc.player, stack, hand));
+            }
+        });
         InteractionTest.setCloseInteractionMenuHandler(() -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen instanceof PlayerInteractionScreen
