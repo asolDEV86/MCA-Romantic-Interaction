@@ -27,6 +27,7 @@ import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestResponsePayload;
 import com.mcaromanticinteraction.network.PartnerTagsPayload;
 import com.mcaromanticinteraction.network.PlayerInteractionPayload;
+import com.mcaromanticinteraction.network.ProposalAnimationPayload;
 import com.mcaromanticinteraction.network.RequestPlayerMenuPayload;
 import com.mojang.logging.LogUtils;
 
@@ -82,6 +83,7 @@ public class InteractionTest {
     private static Consumer<PartnerTagsPayload> partnerTagsHandler = payload -> {};
     private static Consumer<MarriageSurnamePromptPayload> marriageSurnamePromptHandler = payload -> {};
     private static Consumer<MarriageSurnameConfirmPayload> marriageSurnameConfirmHandler = payload -> {};
+    private static Consumer<ProposalAnimationPayload> proposalAnimationHandler = payload -> {};
     private static Runnable closeInteractionMenuHandler = () -> {};
     private static Function<UUID, String> clientPartnerInitialLookup = uuid -> "";
     private static Function<UUID, String> clientSurnameLookup = uuid -> "";
@@ -167,6 +169,14 @@ public class InteractionTest {
 
     public static void handleMarriageSurnameConfirmClient(MarriageSurnameConfirmPayload payload) {
         marriageSurnameConfirmHandler.accept(payload);
+    }
+
+    public static void setProposalAnimationHandler(Consumer<ProposalAnimationPayload> handler) {
+        proposalAnimationHandler = handler;
+    }
+
+    public static void handleProposalAnimationClient(ProposalAnimationPayload payload) {
+        proposalAnimationHandler.accept(payload);
     }
 
     public static void setCloseInteractionMenuHandler(Runnable handler) {
@@ -268,6 +278,11 @@ public class InteractionTest {
                 MarriageSurnameConfirmPayload.TYPE,
                 MarriageSurnameConfirmPayload.STREAM_CODEC,
                 MarriageSurnameConfirmPayload::handleOnClient
+        );
+        registrar.playToClient(
+                ProposalAnimationPayload.TYPE,
+                ProposalAnimationPayload.STREAM_CODEC,
+                ProposalAnimationPayload::handleOnClient
         );
     }
 

@@ -22,6 +22,7 @@ import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload.RequestType;
 import com.mcaromanticinteraction.network.PartnerTagsPayload;
 import com.mcaromanticinteraction.network.PlayerInteractionPayload;
+import com.mcaromanticinteraction.network.ProposalAnimationPayload;
 import com.mojang.authlib.GameProfile;
 
 import net.conczin.mca.Config;
@@ -830,6 +831,9 @@ public final class McaCompat {
                 target.getUUID(),
                 new PendingRequest(sender.getUUID(), target.getUUID(), type, currentTick + REQUEST_TIMEOUT_TICKS)
         );
+        if (type == RequestType.MARRIAGE) {
+            setProposalPose(sender, true);
+        }
         PacketDistributor.sendToPlayer(
                 target,
                 new PartnerRequestPayload(sender.getUUID(), getResolvedName(sender), type, REQUEST_TIMEOUT_SECONDS)
@@ -855,6 +859,9 @@ public final class McaCompat {
 
         MinecraftServer server = responder.server;
         ServerPlayer requester = server.getPlayerList().getPlayer(requesterUuid);
+        if (type == RequestType.MARRIAGE && requester != null) {
+            setProposalPose(requester, false);
+        }
         if (server.getTickCount() > request.expiresAtTick()) {
             responder.sendSystemMessage(
                     Component.translatable("message.mcaromanticinteraction.mca.request_expired")
@@ -1493,6 +1500,12 @@ public final class McaCompat {
                     continue;
                 }
                 iterator.remove();
+                if (request.type() == RequestType.MARRIAGE) {
+                    ServerPlayer requester = server.getPlayerList().getPlayer(request.requesterUuid());
+                    if (requester != null) {
+                        setProposalPose(requester, false);
+                    }
+                }
                 notifyExpired(server, request.requesterUuid(), request.targetUuid());
             }
         }
@@ -1606,6 +1619,16 @@ public final class McaCompat {
         PENDING_DIVORCE_PAYMENTS.clear();
         PENDING_SIGNED_PAPERS.clear();
         LAST_SYNCED_INITIALS.clear();
+    }
+
+    private static void setProposalPose(ServerPlayer proposer, boolean active) {
+        if (proposer == null || proposer instanceof FakePlayer) {
+            return;
+        }
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+                proposer,
+                new ProposalAnimationPayload(proposer.getUUID(), active)
+        );
     }
 
     private static void sendMessageIfReal(ServerPlayer player, Component message) {

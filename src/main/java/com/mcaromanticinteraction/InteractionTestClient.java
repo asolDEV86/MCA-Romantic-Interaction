@@ -14,6 +14,7 @@ import com.mcaromanticinteraction.client.MarriageSurnameScreen;
 import com.mcaromanticinteraction.client.PartnerRequestScreen;
 import com.mcaromanticinteraction.client.PartnerTagClientCache;
 import com.mcaromanticinteraction.client.PlayerInteractionScreen;
+import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import com.mcaromanticinteraction.compat.McaClientCompat;
 
 import net.minecraft.client.Minecraft;
@@ -43,6 +44,7 @@ public class InteractionTestClient {
         InteractionTest.setPartnerTagsHandler(PartnerTagClientCache::handlePayload);
         InteractionTest.setMarriageSurnamePromptHandler(MarriageSurnameScreen::open);
         InteractionTest.setMarriageSurnameConfirmHandler(MarriageSurnameConfirmScreen::open);
+        InteractionTest.setProposalAnimationHandler(ProposalAnimationManager::handlePayload);
         InteractionTest.setCloseInteractionMenuHandler(() -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen instanceof PlayerInteractionScreen
