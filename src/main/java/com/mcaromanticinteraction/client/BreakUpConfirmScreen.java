@@ -79,6 +79,7 @@ public class BreakUpConfirmScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         int centerX = this.width / 2;
         int centerY = this.height / 2;

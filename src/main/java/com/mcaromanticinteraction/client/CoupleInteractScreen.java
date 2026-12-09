@@ -162,6 +162,7 @@ public class CoupleInteractScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         int titleY = Math.max(20, ((this.height - 80) / 2) - 24);
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, titleY, 0xFFFFB3CF);
