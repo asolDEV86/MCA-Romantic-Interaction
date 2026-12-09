@@ -7,7 +7,7 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  */
-package com.mcaromanticinteraction.mixin;
+package com.mcaromanticinteraction.client;
 
 import net.minecraft.client.model.geom.ModelPart;
 

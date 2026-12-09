@@ -9,6 +9,7 @@
  */
 package com.mcaromanticinteraction.mixin;
 
+import com.mcaromanticinteraction.client.PlayerModelCloakAccessor;
 import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
