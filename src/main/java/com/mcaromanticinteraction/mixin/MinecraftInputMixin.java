@@ -13,6 +13,8 @@ import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.player.LocalPlayer;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,10 +29,21 @@ public class MinecraftInputMixin {
     @Final
     public Options options;
 
+    @Shadow
+    @Nullable
+    public LocalPlayer player;
+
     @Inject(method = "startAttack()Z", at = @At("HEAD"), cancellable = true)
     private void mcaromanticinteraction$blockLeftClick(CallbackInfoReturnable<Boolean> cir) {
         if (ProposalAnimationManager.isLocalPlayerProposing()) {
             cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "continueAttack(Z)V", at = @At("HEAD"), cancellable = true)
+    private void mcaromanticinteraction$blockContinueAttack(boolean leftClick, CallbackInfo ci) {
+        if (ProposalAnimationManager.isLocalPlayerProposing()) {
+            ci.cancel();
         }
     }
 
@@ -53,6 +66,15 @@ public class MinecraftInputMixin {
         if (!ProposalAnimationManager.isLocalPlayerProposing()) {
             return;
         }
+        while (this.options.keyAttack.consumeClick()) {
+            // Block attack clicks
+        }
+        while (this.options.keyUse.consumeClick()) {
+            // Block interact/use clicks
+        }
+        while (this.options.keyPickItem.consumeClick()) {
+            // Block pick-block clicks
+        }
         while (this.options.keySwapOffhand.consumeClick()) {
             // Block swapping items
         }
@@ -64,5 +86,6 @@ public class MinecraftInputMixin {
                 // Block hotbar key switching
             }
         }
+        ProposalAnimationManager.enforceLocalSlotLock(this.player);
     }
 }

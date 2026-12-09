@@ -32,7 +32,7 @@ public final class HoldInteractHandler {
     private HoldInteractHandler() {}
 
     public static void onClientTick(Minecraft mc) {
-        if (mc.screen != null || mc.level == null || mc.player == null) {
+        if (mc.screen != null || mc.level == null || mc.player == null || ProposalAnimationManager.isLocalPlayerProposing()) {
             reset();
             return;
         }
