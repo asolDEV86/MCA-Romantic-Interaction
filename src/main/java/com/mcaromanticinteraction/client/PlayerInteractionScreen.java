@@ -62,10 +62,12 @@ public class PlayerInteractionScreen extends Screen {
             Component.translatable("screen.mcaromanticinteraction.option.procreate");
     private static final Component ADOPT_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.adopt");
-    private static final Component KISS_LABEL =
-            Component.translatable("screen.mcaromanticinteraction.option.kiss");
+    private static final Component INTERACT_LABEL =
+            Component.translatable("screen.mcaromanticinteraction.option.interact");
     private static final Component DIVORCE_LABEL =
             Component.translatable("screen.mcaromanticinteraction.option.divorce").withStyle(ChatFormatting.RED);
+    private static final Component BREAK_UP_LABEL =
+            Component.translatable("screen.mcaromanticinteraction.option.break_up").withStyle(ChatFormatting.RED);
     private static final Component NOT_MARRIED_REASON =
             Component.translatable("screen.mcaromanticinteraction.reason.not_married");
 
@@ -93,6 +95,7 @@ public class PlayerInteractionScreen extends Screen {
     private final boolean showDivorce;
     private final boolean selfHasDivorcePapers;
     private final boolean targetHasDivorcePapers;
+    private final boolean selfHasDiamond;
     private final ItemStack bouquetStack;
     private final ItemStack engagementRingStack;
     private final ItemStack weddingRingStack;
@@ -133,7 +136,8 @@ public class PlayerInteractionScreen extends Screen {
             boolean sameGender,
             boolean showDivorce,
             boolean selfHasDivorcePapers,
-            boolean targetHasDivorcePapers
+            boolean targetHasDivorcePapers,
+            boolean selfHasDiamond
     ) {
         super(Component.literal("Romantic Interaction"));
         this.targetUuid = targetUuid;
@@ -160,6 +164,7 @@ public class PlayerInteractionScreen extends Screen {
         this.showDivorce = showDivorce;
         this.selfHasDivorcePapers = selfHasDivorcePapers;
         this.targetHasDivorcePapers = targetHasDivorcePapers;
+        this.selfHasDiamond = selfHasDiamond;
         boolean mcaLoaded = FabricLoader.getInstance().isModLoaded("mca");
         this.bouquetStack = mcaLoaded
                 ? McaClientCompat.createBouquetStack()
@@ -200,7 +205,8 @@ public class PlayerInteractionScreen extends Screen {
                 payload.sameGender(),
                 payload.showDivorce(),
                 payload.selfHasDivorcePapers(),
-                payload.targetHasDivorcePapers()
+                payload.targetHasDivorcePapers(),
+                payload.selfHasDiamond()
         ));
     }
 
@@ -265,18 +271,20 @@ public class PlayerInteractionScreen extends Screen {
                             secondReason
                     ));
                 }
-                boolean kissEnabled = this.kissCooldownSeconds == 0;
-                Component kissReason = kissEnabled
-                        ? null
-                        : Component.translatable(
-                                "screen.mcaromanticinteraction.reason.kiss_cooldown",
-                                BabyCooldownData.formatDuration(this.kissCooldownSeconds)
-                        );
                 options.add(new OptionEntry(
-                        KISS_LABEL,
-                        () -> selectOption(Action.MCA_KISS),
-                        kissEnabled,
-                        kissReason
+                        INTERACT_LABEL,
+                        () -> {
+                            this.transitioningToAdoptScreen = true;
+                            Minecraft.getInstance().setScreen(new CoupleInteractScreen(
+                                    this,
+                                    this.targetUuid,
+                                    this.targetName,
+                                    this.kissCooldownSeconds,
+                                    this.selfHasDiamond
+                            ));
+                        },
+                        true,
+                        null
                 ));
             }
             if (this.showDivorce) {
@@ -289,6 +297,16 @@ public class PlayerInteractionScreen extends Screen {
                         () -> selectOption(Action.MCA_DIVORCE),
                         bothHavePapers,
                         divorceReason
+                ));
+            } else if (this.showCoupleActions) {
+                options.add(new OptionEntry(
+                        BREAK_UP_LABEL,
+                        () -> {
+                            this.transitioningToAdoptScreen = true;
+                            Minecraft.getInstance().setScreen(new BreakUpConfirmScreen(this.targetUuid, this.targetName));
+                        },
+                        true,
+                        null
                 ));
             }
         }
@@ -332,6 +350,10 @@ public class PlayerInteractionScreen extends Screen {
                 currentY += NORMAL_STEP;
             }
         }
+    }
+
+    public void resetSubscreenTransition() {
+        this.transitioningToAdoptScreen = false;
     }
 
     private void selectOption(Action action) {
@@ -480,7 +502,7 @@ public class PlayerInteractionScreen extends Screen {
         }
     }
 
-    private static void renderItemStatusBox(GuiGraphics guiGraphics, int x, int y, ItemStack stack, boolean hasItem) {
+    public static void renderItemStatusBox(GuiGraphics guiGraphics, int x, int y, ItemStack stack, boolean hasItem) {
         guiGraphics.blitSprite(BUTTON_SPRITE, x, y, RING_BOX_SIZE, RING_BOX_SIZE);
         guiGraphics.renderItem(stack, x + 2, y + 2);
 

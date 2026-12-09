@@ -14,16 +14,23 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Syncs married players' partner initials to clients for nametag display.
+ * Syncs married players' partner initials and family surnames to clients for nametag display.
  */
-public record PartnerTagsPayload(Map<UUID, String> initials) implements CustomPacketPayload {
+public record PartnerTagsPayload(Map<UUID, String> initials, Map<UUID, String> surnames)
+        implements CustomPacketPayload {
     public static final Type<PartnerTagsPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "partner_tags"));
 
-    public static final StreamCodec<ByteBuf, PartnerTagsPayload> STREAM_CODEC =
-            ByteBufCodecs.<ByteBuf, UUID, String, Map<UUID, String>>map(
-                            HashMap::new, UUIDUtil.STREAM_CODEC, ByteBufCodecs.STRING_UTF8)
-                    .map(PartnerTagsPayload::new, PartnerTagsPayload::initials);
+    private static final StreamCodec<ByteBuf, Map<UUID, String>> MAP_CODEC =
+            ByteBufCodecs.map(HashMap::new, UUIDUtil.STREAM_CODEC, ByteBufCodecs.STRING_UTF8);
+
+    public static final StreamCodec<ByteBuf, PartnerTagsPayload> STREAM_CODEC = StreamCodec.composite(
+            MAP_CODEC,
+            PartnerTagsPayload::initials,
+            MAP_CODEC,
+            PartnerTagsPayload::surnames,
+            PartnerTagsPayload::new
+    );
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

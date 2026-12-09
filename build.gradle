@@ -60,3 +60,7 @@ jar {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
+
+remapJar {
+    archiveFileName = "${project.base.archivesName.get()}-${mod_version}-fabric-${minecraft_version}.jar"
+}

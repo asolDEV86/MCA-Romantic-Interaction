@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
+
 /**
  * Sent from server to client to open the interaction menu with up-to-date server state.
  */
@@ -38,7 +39,8 @@ public record OpenPlayerMenuPayload(
         boolean sameGender,
         boolean showDivorce,
         boolean selfHasDivorcePapers,
-        boolean targetHasDivorcePapers
+        boolean targetHasDivorcePapers,
+        boolean selfHasDiamond
 ) implements CustomPacketPayload {
     public static final Type<OpenPlayerMenuPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "open_player_menu"));
@@ -69,6 +71,7 @@ public record OpenPlayerMenuPayload(
                 ByteBufCodecs.BOOL.encode(buf, payload.showDivorce());
                 ByteBufCodecs.BOOL.encode(buf, payload.selfHasDivorcePapers());
                 ByteBufCodecs.BOOL.encode(buf, payload.targetHasDivorcePapers());
+                ByteBufCodecs.BOOL.encode(buf, payload.selfHasDiamond());
             },
             buf -> new OpenPlayerMenuPayload(
                     UUIDUtil.STREAM_CODEC.decode(buf),
@@ -91,6 +94,7 @@ public record OpenPlayerMenuPayload(
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),

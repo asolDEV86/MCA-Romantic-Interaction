@@ -7,7 +7,16 @@
     "PlayerMixin",
     "ServerPlayerMixin"
   ],
-  "client": [],
+  "client": [
+    "CameraMixin",
+    "CapeLayerMixin",
+    "ItemInHandLayerMixin",
+    "KeyboardInputMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftInputMixin",
+    "MouseHandlerMixin",
+    "PlayerModelMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

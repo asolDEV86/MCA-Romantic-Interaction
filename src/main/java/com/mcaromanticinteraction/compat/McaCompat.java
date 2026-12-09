@@ -12,13 +12,17 @@ import java.util.function.Predicate;
 import com.mcaromanticinteraction.BabyCooldownData;
 import com.mcaromanticinteraction.CelebrationManager;
 import com.mcaromanticinteraction.InteractionTest;
+import com.mcaromanticinteraction.menu.GiveGiftMenu;
 import com.mcaromanticinteraction.network.DivorceOfferPayload;
 import com.mcaromanticinteraction.network.DivorcePaymentPayload;
 import com.mcaromanticinteraction.network.DivorceSignaturePayload;
+import com.mcaromanticinteraction.network.MarriageSurnameConfirmPayload;
+import com.mcaromanticinteraction.network.MarriageSurnamePromptPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload;
 import com.mcaromanticinteraction.network.PartnerRequestPayload.RequestType;
 import com.mcaromanticinteraction.network.PartnerTagsPayload;
 import com.mcaromanticinteraction.network.PlayerInteractionPayload;
+import com.mcaromanticinteraction.network.ProposalAnimationPayload;
 import com.mojang.authlib.GameProfile;
 
 import net.conczin.mca.Config;
@@ -52,15 +56,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 
 /**
  * Isolated bridge to MCA Reborn so the mod can still run when MCA is not installed.
  */
 public final class McaCompat {
     public static final String MOD_ID = "mca";
-    private static final int REQUEST_TIMEOUT_SECONDS = 10;
+    private static final int REQUEST_TIMEOUT_SECONDS = 20;
     private static final int REQUEST_TIMEOUT_TICKS = REQUEST_TIMEOUT_SECONDS * 20;
     private static final int DIVORCE_PAYMENT_TIMEOUT_SECONDS = 20;
     private static final int DIVORCE_PAYMENT_TIMEOUT_TICKS = DIVORCE_PAYMENT_TIMEOUT_SECONDS * 20;
@@ -69,6 +74,8 @@ public final class McaCompat {
     private record PendingRequest(UUID requesterUuid, UUID targetUuid, RequestType type, int expiresAtTick) {}
     private record PendingDivorceOffer(UUID requesterUuid, UUID targetUuid) {}
     private record PendingDivorcePayment(UUID payerUuid, UUID receiverUuid, int diamondAmount, int expiresAtTick) {}
+    private record PendingSurnameApproval(UUID proposerUuid, UUID responderUuid, String surname) {}
+    private record PendingDebugMarriage(UUID senderUuid, UUID mannequinUuid, String mannequinName, int completeAtTick) {}
 
     public static final String TAG_DIVORCE_SIGNATURE = "mcaromanticinteraction_signature";
     public static final String TAG_DIVORCE_SPOUSE = "mcaromanticinteraction_spouse";
@@ -83,8 +90,14 @@ public final class McaCompat {
     private static final Map<UUID, PendingDivorcePayment> PENDING_DIVORCE_PAYMENTS = new HashMap<>();
     // Players who just divorced and are awaiting their signature submission.
     private static final Set<UUID> PENDING_SIGNED_PAPERS = new HashSet<>();
-    // Last partner-initial map sent to clients, used to avoid redundant syncs.
+    // Maps proposer UUID -> spouse UUID awaiting shared family surname choice.
+    private static final Map<UUID, UUID> PENDING_SURNAME_CHOICE = new HashMap<>();
+    // Maps responder UUID -> pending surname approval before finalizing marriage.
+    private static final Map<UUID, PendingSurnameApproval> PENDING_SURNAME_APPROVAL = new HashMap<>();
+    // Last partner-initial and surname maps sent to clients, used to avoid redundant syncs.
     private static final Map<UUID, String> LAST_SYNCED_INITIALS = new HashMap<>();
+    private static final Map<UUID, String> LAST_SYNCED_SURNAMES = new HashMap<>();
+    private static final Map<UUID, PendingDebugMarriage> PENDING_DEBUG_MARRIAGES = new HashMap<>();
 
     private McaCompat() {}
 
@@ -126,7 +139,66 @@ public final class McaCompat {
     }
 
     public static boolean hasWeddingRing(ServerPlayer player) {
-        return hasInventoryItem(player, stack -> stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG));
+        return countWeddingRings(player) >= 1;
+    }
+
+    public static boolean hasTwoWeddingRings(ServerPlayer player) {
+        return countWeddingRings(player) >= 2;
+    }
+
+    public static int countWeddingRings(ServerPlayer player) {
+        int total = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                total += stack.getCount();
+            }
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    private static ItemStack takeOneWeddingRing(ServerPlayer player) {
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
+            ItemStack stack = player.getInventory().items.get(i);
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                ItemStack single = stack.copyWithCount(1);
+                stack.shrink(1);
+                player.inventoryMenu.broadcastChanges();
+                return single;
+            }
+        }
+        for (int i = 0; i < player.getInventory().offhand.size(); i++) {
+            ItemStack stack = player.getInventory().offhand.get(i);
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                ItemStack single = stack.copyWithCount(1);
+                stack.shrink(1);
+                player.inventoryMenu.broadcastChanges();
+                return single;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public static ItemStack findWeddingRing(ServerPlayer player) {
+        for (ItemStack stack : player.getInventory().items) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                return stack.copyWithCount(1);
+            }
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (!stack.isEmpty() && (stack.is(ItemsMCA.WEDDING_RING) || stack.is(ItemsMCA.WEDDING_RING_RG))) {
+                return stack.copyWithCount(1);
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public static ItemStack createWeddingRingIcon() {
+        return new ItemStack(ItemsMCA.WEDDING_RING);
     }
 
     public static boolean hasBouquet(ServerPlayer player) {
@@ -135,6 +207,10 @@ public final class McaCompat {
 
     public static boolean hasDivorcePapers(ServerPlayer player) {
         return hasInventoryItem(player, stack -> stack.is(ItemsMCA.DIVORCE_PAPERS) && !isSignedDivorcePaper(stack));
+    }
+
+    public static boolean hasDiamond(ServerPlayer player) {
+        return player.getInventory().countItem(Items.DIAMOND) > 0;
     }
 
     public static boolean isSignedDivorcePaper(ItemStack stack) {
@@ -219,12 +295,25 @@ public final class McaCompat {
                                     .withStyle(ChatFormatting.RED));
                     return;
                 }
-                completeMarriage(sender, fakeSpouse);
+                if (PENDING_DEBUG_MARRIAGES.containsKey(sender.getUUID())) {
+                    return;
+                }
+                setProposalPose(sender, true);
+                PENDING_DEBUG_MARRIAGES.put(
+                        sender.getUUID(),
+                        new PendingDebugMarriage(sender.getUUID(), mannequin.getUUID(), name, sender.server.getTickCount() + 45)
+                );
+                sender.sendSystemMessage(
+                        Component.translatable("message.mcaromanticinteraction.mca.proposal_sent", mannequin.getDisplayName())
+                                .withStyle(ChatFormatting.GREEN));
+                playPrivateSound(sender, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.7f, 1.1f);
             }
             case MCA_PROCREATE -> completeDebugProcreation(sender, fakeSpouse, false, null);
             case MCA_ADOPT_GIRL -> completeDebugProcreation(sender, fakeSpouse, true, Gender.FEMALE);
             case MCA_ADOPT_BOY -> completeDebugProcreation(sender, fakeSpouse, true, Gender.MALE);
             case MCA_KISS -> performKiss(sender, fakeSpouse, mannequin);
+            case MCA_GIFT_DIAMOND -> performDiamondGift(sender, fakeSpouse, mannequin);
+            case MCA_BREAK_UP -> performBreakUp(sender, fakeSpouse);
             case MCA_DIVORCE -> {
                 if (!areMarriedToEntity(sender, mannequin.getUUID())) {
                     sender.sendSystemMessage(
@@ -415,6 +504,77 @@ public final class McaCompat {
         );
     }
 
+    public static void performDiamondGift(ServerPlayer sender, ServerPlayer target) {
+        performDiamondGift(sender, target, target);
+    }
+
+    private static void performDiamondGift(ServerPlayer sender, ServerPlayer target, Entity visualTarget) {
+        if (!areCoupled(sender, target.getUUID())) {
+            return;
+        }
+        String targetLabel = target instanceof FakePlayer
+                ? visualTarget.getName().getString()
+                : getResolvedName(target);
+        int visualTargetId = visualTarget != null ? visualTarget.getId() : target.getId();
+        UUID targetUuid = target.getUUID();
+        sender.openMenu(new ExtendedScreenHandlerFactory<GiveGiftMenu.OpenData>() {
+            @Override
+            public GiveGiftMenu.OpenData getScreenOpeningData(ServerPlayer sp) {
+                return new GiveGiftMenu.OpenData(targetUuid, targetLabel, visualTargetId);
+            }
+
+            @Override
+            public Component getDisplayName() {
+                return Component.translatable("screen.mcaromanticinteraction.give_gift.title", targetLabel);
+            }
+
+            @Override
+            public net.minecraft.world.inventory.AbstractContainerMenu createMenu(
+                    int containerId,
+                    net.minecraft.world.entity.player.Inventory playerInventory,
+                    net.minecraft.world.entity.player.Player p
+            ) {
+                return new GiveGiftMenu(containerId, playerInventory, targetUuid, targetLabel, visualTargetId);
+            }
+        });
+    }
+
+    public static void performBreakUp(ServerPlayer sender, ServerPlayer target) {
+        if (PlayerSaveData.get(sender).isMarriedTo(target.getUUID())) {
+            return;
+        }
+        boolean dating = BabyCooldownData.areDating(sender.server, sender.getUUID(), target.getUUID());
+        boolean engaged = BabyCooldownData.areEngaged(sender.server, sender.getUUID(), target.getUUID());
+        if (!dating && !engaged) {
+            return;
+        }
+
+        PENDING_REQUESTS.remove(sender.getUUID());
+        PENDING_REQUESTS.remove(target.getUUID());
+        PENDING_SURNAME_CHOICE.remove(sender.getUUID());
+        PENDING_SURNAME_CHOICE.remove(target.getUUID());
+        PENDING_SURNAME_APPROVAL.remove(sender.getUUID());
+        PENDING_SURNAME_APPROVAL.remove(target.getUUID());
+
+        BabyCooldownData.clearDating(sender.server, sender.getUUID(), target.getUUID());
+
+        String targetLabel = target instanceof FakePlayer
+                ? target.getName().getString()
+                : getResolvedName(target);
+        sendMessageIfReal(
+                sender,
+                Component.translatable("message.mcaromanticinteraction.mca.break_up_sender", targetLabel)
+                        .withStyle(ChatFormatting.RED)
+        );
+        sendMessageIfReal(
+                target,
+                Component.translatable("message.mcaromanticinteraction.mca.break_up_target", sender.getDisplayName())
+                        .withStyle(ChatFormatting.RED)
+        );
+        playPrivateSound(sender, SoundEvents.VILLAGER_NO, 0.7f, 0.9f);
+        playPrivateSound(target, SoundEvents.VILLAGER_NO, 0.7f, 0.9f);
+    }
+
     public static void performKiss(ServerPlayer sender, ServerPlayer target) {
         performKiss(sender, target, target);
     }
@@ -460,19 +620,19 @@ public final class McaCompat {
         sendMessageIfReal(spouse, msg);
     }
 
-    private static void spawnKissHearts(Entity target) {
+    public static void spawnKissHearts(Entity target) {
         if (!(target.level() instanceof ServerLevel level)) {
             return;
         }
         level.sendParticles(
                 ParticleTypes.HEART,
                 target.getX(),
-                target.getY() + target.getBbHeight() + 0.3,
+                target.getY() + target.getBbHeight() + 0.65,
                 target.getZ(),
                 4,
-                0.25,
-                0.15,
-                0.25,
+                0.22,
+                0.10,
+                0.22,
                 0.02
         );
     }
@@ -657,6 +817,9 @@ public final class McaCompat {
         PlayerSaveData.get(initiator).endRelationShip(RelationshipState.SINGLE);
         PlayerSaveData.get(spouse).endRelationShip(RelationshipState.SINGLE);
         BabyCooldownData.clearDating(initiator.server, initiator.getUUID(), spouse.getUUID());
+        BabyCooldownData.clearCoupleSurname(initiator.server, initiator.getUUID(), spouse.getUUID());
+        PENDING_SURNAME_CHOICE.remove(initiator.getUUID());
+        PENDING_SURNAME_CHOICE.remove(spouse.getUUID());
         syncPartnerTagsIfNeeded(initiator.server, true);
 
         if (paidDiamonds > 0) {
@@ -745,6 +908,9 @@ public final class McaCompat {
                 target.getUUID(),
                 new PendingRequest(sender.getUUID(), target.getUUID(), type, currentTick + REQUEST_TIMEOUT_TICKS)
         );
+        if (type == RequestType.MARRIAGE) {
+            setProposalPose(sender, true);
+        }
         ServerPlayNetworking.send(
                 target,
                 new PartnerRequestPayload(sender.getUUID(), getResolvedName(sender), type, REQUEST_TIMEOUT_SECONDS)
@@ -770,6 +936,9 @@ public final class McaCompat {
 
         MinecraftServer server = responder.server;
         ServerPlayer requester = server.getPlayerList().getPlayer(requesterUuid);
+        if (type == RequestType.MARRIAGE && requester != null) {
+            setProposalPose(requester, false);
+        }
         if (server.getTickCount() > request.expiresAtTick()) {
             responder.sendSystemMessage(
                     Component.translatable("message.mcaromanticinteraction.mca.request_expired")
@@ -927,10 +1096,123 @@ public final class McaCompat {
             return;
         }
 
+        PENDING_SURNAME_CHOICE.put(proposer.getUUID(), responder.getUUID());
+        ServerPlayNetworking.send(
+                proposer,
+                new MarriageSurnamePromptPayload(responder.getUUID(), getResolvedName(responder))
+        );
+        sendMessageIfReal(
+                responder,
+                Component.translatable("message.mcaromanticinteraction.mca.surname_choosing", proposer.getDisplayName())
+                        .withStyle(ChatFormatting.YELLOW)
+        );
+    }
+
+    public static void applyMarriageSurname(ServerPlayer sender, UUID spouseUuid, String rawSurname) {
+        UUID expectedSpouse = PENDING_SURNAME_CHOICE.remove(sender.getUUID());
+        if (expectedSpouse == null || !expectedSpouse.equals(spouseUuid)) {
+            return;
+        }
+        String sanitized = rawSurname == null ? "" : rawSurname.trim().replaceAll("\\s+", " ");
+        if (sanitized.isEmpty()) {
+            return;
+        }
+        if (sanitized.length() > 20) {
+            sanitized = sanitized.substring(0, 20);
+        }
+
+        ServerPlayer spouse = sender.server.getPlayerList().getPlayer(spouseUuid);
+        if (spouse == null) {
+            Entity debugEntity = sender.serverLevel().getEntity(spouseUuid);
+            if (InteractionTest.isDebugPlayer(debugEntity)) {
+                spouse = FakePlayer.get(
+                        sender.serverLevel(),
+                        new GameProfile(debugEntity.getUUID(), debugEntity.getName().getString())
+                );
+            }
+        }
+        if (spouse == null) {
+            return;
+        }
+        if (spouse instanceof FakePlayer) {
+            finalizeMarriage(sender, spouse, sanitized);
+            return;
+        }
+
+        PENDING_SURNAME_APPROVAL.put(
+                spouse.getUUID(),
+                new PendingSurnameApproval(sender.getUUID(), spouse.getUUID(), sanitized)
+        );
+        ServerPlayNetworking.send(
+                spouse,
+                new MarriageSurnameConfirmPayload(sender.getUUID(), getResolvedName(sender), sanitized)
+        );
+        sendMessageIfReal(
+                sender,
+                Component.translatable("message.mcaromanticinteraction.mca.surname_waiting", spouse.getDisplayName(), sanitized)
+                        .withStyle(ChatFormatting.YELLOW)
+        );
+    }
+
+    public static void handleMarriageSurnameConfirmResponse(ServerPlayer responder, UUID proposerUuid, boolean accepted) {
+        PendingSurnameApproval pending = PENDING_SURNAME_APPROVAL.remove(responder.getUUID());
+        if (pending == null || !pending.proposerUuid().equals(proposerUuid)) {
+            return;
+        }
+        ServerPlayer proposer = responder.server.getPlayerList().getPlayer(proposerUuid);
+        if (!accepted) {
+            sendMessageIfReal(
+                    responder,
+                    Component.translatable("message.mcaromanticinteraction.mca.surname_rejected_self")
+                            .withStyle(ChatFormatting.GRAY)
+            );
+            playPrivateSound(responder, SoundEvents.VILLAGER_NO, 0.7f, 1.0f);
+            if (proposer != null) {
+                sendMessageIfReal(
+                        proposer,
+                        Component.translatable("message.mcaromanticinteraction.mca.surname_rejected_other", responder.getDisplayName())
+                                .withStyle(ChatFormatting.RED)
+                );
+                playPrivateSound(proposer, SoundEvents.VILLAGER_NO, 0.7f, 1.0f);
+            }
+            return;
+        }
+        if (proposer == null) {
+            sendMessageIfReal(
+                    responder,
+                    Component.translatable("message.mcaromanticinteraction.mca.request_expired")
+                            .withStyle(ChatFormatting.GRAY)
+            );
+            return;
+        }
+        finalizeMarriage(proposer, responder, pending.surname());
+    }
+
+    private static void finalizeMarriage(ServerPlayer proposer, ServerPlayer responder, String surname) {
+        if (!BabyCooldownData.areEngaged(proposer.server, proposer.getUUID(), responder.getUUID())) {
+            sendMessageIfReal(
+                    proposer,
+                    Component.translatable("message.mcaromanticinteraction.mca.need_engaged")
+                            .withStyle(ChatFormatting.RED)
+            );
+            return;
+        }
+        if (PlayerSaveData.get(proposer).isMarried() || PlayerSaveData.get(responder).isMarried()) {
+            return;
+        }
+        if (!hasWeddingRing(proposer) || (!(responder instanceof FakePlayer) && !hasWeddingRing(responder))) {
+            Component ringMsg = Component.translatable("message.mcaromanticinteraction.mca.need_wedding_ring")
+                    .withStyle(ChatFormatting.RED);
+            sendMessageIfReal(proposer, ringMsg);
+            sendMessageIfReal(responder, ringMsg);
+            return;
+        }
+
         PlayerSaveData.get(responder).marry(proposer);
         PlayerSaveData.get(proposer).marry(responder);
 
         if (PlayerSaveData.get(responder).isMarriedTo(proposer.getUUID())) {
+            BabyCooldownData.setCoupleSurname(proposer.server, proposer.getUUID(), responder.getUUID(), surname);
             String nameA = getResolvedName(proposer);
             String nameB = getResolvedName(responder);
             inscribeMarriageRing(proposer, nameA, nameB);
@@ -946,11 +1228,30 @@ public final class McaCompat {
             sendMessageIfReal(proposer, marriedMsg);
             sendMessageIfReal(responder, marriedMsg);
 
+            Component surnameMsg = Component.translatable(
+                    "message.mcaromanticinteraction.mca.surname_chosen",
+                    proposer.getDisplayName(),
+                    responder.getDisplayName(),
+                    surname
+            ).withStyle(ChatFormatting.GOLD);
+            sendMessageIfReal(proposer, surnameMsg);
+            sendMessageIfReal(responder, surnameMsg);
+
             CelebrationManager.startMarriageFireworks(proposer, responder);
+            CelebrationManager.startMarriageMusic(proposer, responder);
             CelebrationManager.startBabyHearts(proposer, responder);
             playWorldSound(proposer, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.0f);
             syncPartnerTagsIfNeeded(proposer.server, true);
         }
+    }
+
+    private static String getPartnerDisplayName(ServerPlayer reference, UUID partnerUuid) {
+        Entity entity = reference.serverLevel().getEntity(partnerUuid);
+        return entity != null ? entity.getName().getString() : "Partner";
+    }
+
+    public static String getSurname(ServerPlayer player) {
+        return BabyCooldownData.getSurname(player.server, player.getUUID());
     }
 
     private static void inscribeMarriageRing(ServerPlayer player, String nameA, String nameB) {
@@ -1156,6 +1457,11 @@ public final class McaCompat {
             return "";
         }
 
+        String surname = BabyCooldownData.getSurname(player.server, player.getUUID()).trim();
+        if (!surname.isEmpty()) {
+            return surname.substring(0, 1).toUpperCase(Locale.ROOT);
+        }
+
         String partnerName = data.getPartnerUUID()
                 .map(uuid -> player.server.getPlayerList().getPlayer(uuid))
                 .map(ServerPlayer::getScoreboardName)
@@ -1214,33 +1520,45 @@ public final class McaCompat {
 
     public static void sendPartnerTagsTo(ServerPlayer player) {
         syncPartnerTagsIfNeeded(player.server, false);
-        ServerPlayNetworking.send(player, new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS)));
-        player.server.getPlayerList().broadcastAll(
-                new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, player)
+        ServerPlayNetworking.send(
+                player,
+                new PartnerTagsPayload(new HashMap<>(LAST_SYNCED_INITIALS), new HashMap<>(LAST_SYNCED_SURNAMES))
         );
+        player.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(
+                net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME,
+                player
+        ));
     }
 
     public static void syncPartnerTagsIfNeeded(MinecraftServer server, boolean forceSendToAll) {
         Map<UUID, String> current = new HashMap<>();
+        Map<UUID, String> currentSurnames = new HashMap<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             String initial = getPartnerInitial(player);
             if (!initial.isEmpty()) {
                 current.put(player.getUUID(), initial);
             }
+            String surname = getSurname(player);
+            if (!surname.isEmpty()) {
+                currentSurnames.put(player.getUUID(), surname);
+            }
         }
 
-        if (!forceSendToAll && current.equals(LAST_SYNCED_INITIALS)) {
+        if (!forceSendToAll && current.equals(LAST_SYNCED_INITIALS) && currentSurnames.equals(LAST_SYNCED_SURNAMES)) {
             return;
         }
 
         LAST_SYNCED_INITIALS.clear();
         LAST_SYNCED_INITIALS.putAll(current);
-        PartnerTagsPayload payload = new PartnerTagsPayload(current);
+        LAST_SYNCED_SURNAMES.clear();
+        LAST_SYNCED_SURNAMES.putAll(currentSurnames);
+        PartnerTagsPayload tagsPayload = new PartnerTagsPayload(current, currentSurnames);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            ServerPlayNetworking.send(player, payload);
-            server.getPlayerList().broadcastAll(
-                    new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, player)
-            );
+            ServerPlayNetworking.send(player, tagsPayload);
+            server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(
+                    net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME,
+                    player
+            ));
         }
     }
 
@@ -1264,7 +1582,33 @@ public final class McaCompat {
                     continue;
                 }
                 iterator.remove();
+                if (request.type() == RequestType.MARRIAGE) {
+                    ServerPlayer requester = server.getPlayerList().getPlayer(request.requesterUuid());
+                    if (requester != null) {
+                        setProposalPose(requester, false);
+                    }
+                }
                 notifyExpired(server, request.requesterUuid(), request.targetUuid());
+            }
+        }
+
+        if (!PENDING_DEBUG_MARRIAGES.isEmpty()) {
+            Iterator<Map.Entry<UUID, PendingDebugMarriage>> dbgIter = PENDING_DEBUG_MARRIAGES.entrySet().iterator();
+            while (dbgIter.hasNext()) {
+                PendingDebugMarriage dbg = dbgIter.next().getValue();
+                if (currentTick < dbg.completeAtTick()) {
+                    continue;
+                }
+                dbgIter.remove();
+                ServerPlayer sender = server.getPlayerList().getPlayer(dbg.senderUuid());
+                if (sender != null) {
+                    setProposalPose(sender, false);
+                    FakePlayer fakeSpouse = FakePlayer.get(
+                            sender.serverLevel(),
+                            new GameProfile(dbg.mannequinUuid(), dbg.mannequinName())
+                    );
+                    completeMarriage(sender, fakeSpouse);
+                }
             }
         }
 
@@ -1376,7 +1720,21 @@ public final class McaCompat {
         PENDING_DIVORCE_OFFERS.clear();
         PENDING_DIVORCE_PAYMENTS.clear();
         PENDING_SIGNED_PAPERS.clear();
+        PENDING_DEBUG_MARRIAGES.clear();
         LAST_SYNCED_INITIALS.clear();
+    }
+
+    private static void setProposalPose(ServerPlayer proposer, boolean active) {
+        if (proposer == null || proposer instanceof FakePlayer) {
+            return;
+        }
+        ItemStack ring = active ? findWeddingRing(proposer) : ItemStack.EMPTY;
+        ProposalAnimationPayload payload =
+                new ProposalAnimationPayload(proposer.getUUID(), active, proposer.getYRot(), ring);
+        ServerPlayNetworking.send(proposer, payload);
+        for (ServerPlayer tracker : PlayerLookup.tracking(proposer)) {
+            ServerPlayNetworking.send(tracker, payload);
+        }
     }
 
     private static void sendMessageIfReal(ServerPlayer player, Component message) {
