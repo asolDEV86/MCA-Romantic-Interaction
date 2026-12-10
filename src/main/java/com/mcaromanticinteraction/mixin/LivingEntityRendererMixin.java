@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Runs at high priority (2000) right before renderToBuffer so Fresh Animations / EMF
- * does not overwrite the kneeling proposal pose.
+ * does not overwrite the proposal or couple-sleep poses.
  */
 @Mixin(value = LivingEntityRenderer.class, priority = 2000)
 public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extends EntityModel<T>> {
@@ -53,16 +53,19 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     }
 
     @Inject(
-            method = "setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
-            at = @At("TAIL")
+            method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"
+            )
     )
     private void mcaromanticinteraction$applyCoupleSleepTransform(
             T entity,
+            float entityYaw,
+            float partialTicks,
             PoseStack poseStack,
-            float bob,
-            float yBodyRot,
-            float partialTick,
-            float scale,
+            MultiBufferSource buffer,
+            int packedLight,
             CallbackInfo ci
     ) {
         if (this.model instanceof PlayerModel<?>) {
@@ -77,7 +80,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
                     target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"
             )
     )
-    private void mcaromanticinteraction$applyProposalPoseAfterAnimations(
+    private void mcaromanticinteraction$applyCustomPosesAfterAnimations(
             T entity,
             float entityYaw,
             float partialTicks,
