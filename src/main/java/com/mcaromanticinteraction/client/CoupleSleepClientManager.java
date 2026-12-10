@@ -147,13 +147,15 @@ public final class CoupleSleepClientManager {
             return null;
         }
         Vec3 center = getBedCenter(session);
+        Direction toFoot = session.bedFacing.getOpposite();
+        Direction side = session.bedFacing.getClockWise();
         double elapsedSec = (System.currentTimeMillis() - session.startMillis) / 1000.0;
-        double baseAngle = Math.toRadians(session.bedFacing.toYRot() + 35.0);
-        double angle = baseAngle + elapsedSec * 0.28;
-        double radius = 2.55;
-        double camX = center.x + Math.cos(angle) * radius;
-        double camZ = center.z + Math.sin(angle) * radius;
-        double camY = center.y + 1.18 + Math.sin(elapsedSec * 0.45) * 0.16;
+        double swaySide = Math.sin(elapsedSec * 0.45) * 0.25;
+        double swayUp = Math.sin(elapsedSec * 0.35) * 0.08;
+        double footDist = 2.35;
+        double camX = center.x + toFoot.getStepX() * footDist + side.getStepX() * swaySide;
+        double camZ = center.z + toFoot.getStepZ() * footDist + side.getStepZ() * swaySide;
+        double camY = center.y + 1.65 + swayUp;
         return new Vec3(camX, camY, camZ);
     }
 
