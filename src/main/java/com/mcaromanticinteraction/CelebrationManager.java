@@ -90,6 +90,28 @@ public class CelebrationManager {
         ));
     }
 
+    public static void spawnWakeUpHearts(ServerPlayer playerA, ServerPlayer playerB) {
+        spawnSingleHeartBurst(playerA);
+        spawnSingleHeartBurst(playerB);
+    }
+
+    private static void spawnSingleHeartBurst(ServerPlayer target) {
+        if (target == null || !target.isAlive() || !(target.level() instanceof ServerLevel level)) {
+            return;
+        }
+        level.sendParticles(
+                ParticleTypes.HEART,
+                target.getX(),
+                target.getY() + target.getBbHeight() + 0.55,
+                target.getZ(),
+                4,
+                0.22,
+                0.18,
+                0.22,
+                0.02
+        );
+    }
+
     @SubscribeEvent
     public void onServerTick(ServerTickEvent.Post event) {
         if (ACTIVE_CELEBRATIONS.isEmpty()) {

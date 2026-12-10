@@ -3,6 +3,7 @@ package com.mcaromanticinteraction;
 import com.mcaromanticinteraction.client.AdoptGenderScreen;
 import com.mcaromanticinteraction.client.BreakUpConfirmScreen;
 import com.mcaromanticinteraction.client.CoupleInteractScreen;
+import com.mcaromanticinteraction.client.CoupleSleepClientManager;
 import com.mcaromanticinteraction.client.DivorceDemandScreen;
 import com.mcaromanticinteraction.client.DivorcePaymentScreen;
 import com.mcaromanticinteraction.client.DivorceSignatureScreen;
@@ -20,7 +21,11 @@ import com.mcaromanticinteraction.compat.McaClientCompat;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.InBedChatScreen;
 import net.minecraft.client.player.Input;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -29,12 +34,17 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
+import org.lwjgl.glfw.GLFW;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
 @Mod(value = InteractionTest.MODID, dist = Dist.CLIENT)
@@ -51,6 +61,7 @@ public class InteractionTestClient {
         InteractionTest.setMarriageSurnamePromptHandler(MarriageSurnameScreen::open);
         InteractionTest.setMarriageSurnameConfirmHandler(MarriageSurnameConfirmScreen::open);
         InteractionTest.setProposalAnimationHandler(ProposalAnimationManager::handlePayload);
+        InteractionTest.setCoupleSleepHandler(CoupleSleepClientManager::handlePayload);
         InteractionTest.setCloseInteractionMenuHandler(() -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.screen instanceof PlayerInteractionScreen
@@ -72,6 +83,65 @@ public class InteractionTestClient {
 
     private void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(HoldInteractHandler.LAYER_ID, HoldInteractHandler::render);
+        event.registerAbove(
+                VanillaGuiLayers.SLEEP_OVERLAY,
+                ResourceLocation.fromNamespaceAndPath(InteractionTest.MODID, "couple_sleep_fade"),
+                (guiGraphics, deltaTracker) -> {
+                    float alpha = CoupleSleepClientManager.getLocalSleepFadeAlpha(deltaTracker.getGameTimeDeltaPartialTick(false));
+                    if (alpha > 0.001f) {
+                        int a = Math.min(255, Math.max(0, (int) (alpha * 255.0f)));
+                        guiGraphics.fill(0, 0, guiGraphics.guiWidth(), guiGraphics.guiHeight(), (a << 24));
+                    }
+                }
+        );
+    }
+
+    @SubscribeEvent
+    static void onRenderGuiLayerPre(RenderGuiLayerEvent.Pre event) {
+        if (event.getName().equals(VanillaGuiLayers.SLEEP_OVERLAY)
+                && CoupleSleepClientManager.isLocalCoupleSleeping()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onScreenInitPost(ScreenEvent.Init.Post event) {
+        if (event.getScreen() instanceof InBedChatScreen && CoupleSleepClientManager.isLocalPlayer1()) {
+            for (GuiEventListener child : event.getListenersList()) {
+                if (child instanceof Button button) {
+                    button.active = false;
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    static void onScreenKeyPressedPre(ScreenEvent.KeyPressed.Pre event) {
+        if (event.getScreen() instanceof InBedChatScreen
+                && CoupleSleepClientManager.isLocalPlayer1()
+                && event.getKeyCode() == GLFW.GLFW_KEY_ESCAPE) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onClientTickPost(ClientTickEvent.Post event) {
+        CoupleSleepClientManager.onClientTick();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof InBedChatScreen screen) {
+            boolean locked = CoupleSleepClientManager.isLocalPlayer1();
+            for (GuiEventListener child : screen.children()) {
+                if (child instanceof Button button) {
+                    button.active = !locked;
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    static void onClientDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+        CoupleSleepClientManager.clear();
+        ProposalAnimationManager.clear();
     }
 
     private void registerMenuScreens(RegisterMenuScreensEvent event) {

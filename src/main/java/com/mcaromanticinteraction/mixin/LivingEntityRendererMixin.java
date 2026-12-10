@@ -9,6 +9,7 @@
  */
 package com.mcaromanticinteraction.mixin;
 
+import com.mcaromanticinteraction.client.CoupleSleepClientManager;
 import com.mcaromanticinteraction.client.PlayerModelCloakAccessor;
 import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -52,6 +53,24 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     }
 
     @Inject(
+            method = "setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
+            at = @At("TAIL")
+    )
+    private void mcaromanticinteraction$applyCoupleSleepTransform(
+            T entity,
+            PoseStack poseStack,
+            float bob,
+            float yBodyRot,
+            float partialTick,
+            float scale,
+            CallbackInfo ci
+    ) {
+        if (this.model instanceof PlayerModel<?>) {
+            CoupleSleepClientManager.applyBodyTransform(entity, poseStack);
+        }
+    }
+
+    @Inject(
             method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(
                     value = "INVOKE",
@@ -72,6 +91,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
                     ? accessor.mcaromanticinteraction$getCloak()
                     : null;
             ProposalAnimationManager.applyToModel(playerModel, cloak, entity);
+            CoupleSleepClientManager.applyToModel(playerModel, cloak, entity);
         }
     }
 }

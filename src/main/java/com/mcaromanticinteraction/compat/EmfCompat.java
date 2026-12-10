@@ -10,6 +10,7 @@
 package com.mcaromanticinteraction.compat;
 
 import com.mcaromanticinteraction.InteractionTest;
+import com.mcaromanticinteraction.client.CoupleSleepClientManager;
 import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import java.lang.reflect.Method;
 import java.util.UUID;
@@ -40,7 +41,9 @@ public final class EmfCompat {
                 }
                 try {
                     Object uuid = getUuidMethod.invoke(emfEntity);
-                    return uuid instanceof UUID playerUuid && ProposalAnimationManager.isAnimating(playerUuid);
+                    return uuid instanceof UUID playerUuid
+                            && (ProposalAnimationManager.isAnimating(playerUuid)
+                                    || CoupleSleepClientManager.isCoupleSleeping(playerUuid));
                 } catch (Throwable ignored) {
                     return false;
                 }

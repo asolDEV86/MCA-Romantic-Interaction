@@ -1,0 +1,298 @@
+/*
+ * MCA Romantic Interaction
+ * Copyright (C) 2026 asoldev
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+package com.mcaromanticinteraction.client;
+
+import com.mcaromanticinteraction.network.CoupleSleepPayload;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Client-side state for couple sleeping:
+ * - sleeppose.bbmodel poses for player1 and player2
+ * - slow 15-second sleep fade overlay
+ * - smooth orbital cinematic camera around the couple
+ */
+public final class CoupleSleepClientManager {
+    private static final float DEG_TO_RAD = (float) (Math.PI / 180.0);
+
+    private static final class ClientSession {
+        final UUID player1Uuid;
+        final UUID player2Uuid;
+        final BlockPos bedPos;
+        final Direction bedFacing;
+        final int maxSleepTicks;
+        final long startMillis;
+        int sleepTicks;
+
+        ClientSession(
+                UUID player1Uuid,
+                UUID player2Uuid,
+                BlockPos bedPos,
+                Direction bedFacing,
+                int sleepTicks,
+                int maxSleepTicks
+        ) {
+            this.player1Uuid = player1Uuid;
+            this.player2Uuid = player2Uuid;
+            this.bedPos = bedPos.immutable();
+            this.bedFacing = bedFacing;
+            this.sleepTicks = sleepTicks;
+            this.maxSleepTicks = Math.max(1, maxSleepTicks);
+            this.startMillis = System.currentTimeMillis();
+        }
+    }
+
+    private static final Map<UUID, ClientSession> SESSION_BY_PLAYER = new HashMap<>();
+
+    private CoupleSleepClientManager() {
+    }
+
+    public static void handlePayload(CoupleSleepPayload payload) {
+        if (!payload.active()) {
+            SESSION_BY_PLAYER.remove(payload.player1Uuid());
+            SESSION_BY_PLAYER.remove(payload.player2Uuid());
+            return;
+        }
+        ClientSession session = new ClientSession(
+                payload.player1Uuid(),
+                payload.player2Uuid(),
+                payload.bedPos(),
+                payload.bedFacing(),
+                payload.sleepTicks(),
+                payload.maxSleepTicks()
+        );
+        SESSION_BY_PLAYER.put(payload.player1Uuid(), session);
+        SESSION_BY_PLAYER.put(payload.player2Uuid(), session);
+    }
+
+    public static void onClientTick() {
+        if (SESSION_BY_PLAYER.isEmpty()) {
+            return;
+        }
+        for (ClientSession session : java.util.Set.copyOf(SESSION_BY_PLAYER.values())) {
+            if (session.sleepTicks < session.maxSleepTicks) {
+                session.sleepTicks++;
+            }
+        }
+    }
+
+    public static void clear() {
+        SESSION_BY_PLAYER.clear();
+    }
+
+    public static boolean isCoupleSleeping(UUID uuid) {
+        return uuid != null && SESSION_BY_PLAYER.containsKey(uuid);
+    }
+
+    public static boolean isCoupleSleepLongEnough(UUID uuid) {
+        ClientSession session = SESSION_BY_PLAYER.get(uuid);
+        return session != null && session.sleepTicks >= session.maxSleepTicks;
+    }
+
+    public static boolean isPlayer1(UUID uuid) {
+        ClientSession session = SESSION_BY_PLAYER.get(uuid);
+        return session != null && session.player1Uuid.equals(uuid);
+    }
+
+    public static boolean isLocalCoupleSleeping() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && isCoupleSleeping(mc.player.getUUID());
+    }
+
+    public static boolean isLocalPlayer1() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && isPlayer1(mc.player.getUUID());
+    }
+
+    public static float getLocalSleepFadeAlpha(float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return 0.0f;
+        }
+        ClientSession session = SESSION_BY_PLAYER.get(mc.player.getUUID());
+        if (session == null) {
+            return 0.0f;
+        }
+        float progress = Mth.clamp((session.sleepTicks + partialTick) / (float) session.maxSleepTicks, 0.0f, 1.0f);
+        // Smooth, slower dark fade-in over the full 15 seconds (starts gentle, deepens near sleep completion)
+        float eased = progress * progress * (3.0f - 2.0f * progress);
+        return Mth.clamp(eased * 0.92f, 0.0f, 0.92f);
+    }
+
+    public static Vec3 getCinematicCameraPosition(float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return null;
+        }
+        ClientSession session = SESSION_BY_PLAYER.get(mc.player.getUUID());
+        if (session == null) {
+            return null;
+        }
+        Vec3 center = getBedCenter(session);
+        double elapsedSec = (System.currentTimeMillis() - session.startMillis) / 1000.0;
+        double baseAngle = Math.toRadians(session.bedFacing.toYRot() + 35.0);
+        double angle = baseAngle + elapsedSec * 0.28;
+        double radius = 2.55;
+        double camX = center.x + Math.cos(angle) * radius;
+        double camZ = center.z + Math.sin(angle) * radius;
+        double camY = center.y + 1.18 + Math.sin(elapsedSec * 0.45) * 0.16;
+        return new Vec3(camX, camY, camZ);
+    }
+
+    public static Vec3 getCinematicLookTarget() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return null;
+        }
+        ClientSession session = SESSION_BY_PLAYER.get(mc.player.getUUID());
+        return session != null ? getBedCenter(session) : null;
+    }
+
+    private static Vec3 getBedCenter(ClientSession session) {
+        Direction toFoot = session.bedFacing.getOpposite();
+        return new Vec3(
+                session.bedPos.getX() + 0.5 + toFoot.getStepX() * 0.42,
+                session.bedPos.getY() + 0.65,
+                session.bedPos.getZ() + 0.5 + toFoot.getStepZ() * 0.42
+        );
+    }
+
+    /**
+     * Offsets and rolls player1 / player2 in PoseStack while sleeping together so they lie side-by-side on the mattress.
+     */
+    public static void applyBodyTransform(Entity entity, PoseStack poseStack) {
+        if (entity == null) {
+            return;
+        }
+        ClientSession session = SESSION_BY_PLAYER.get(entity.getUUID());
+        if (session == null) {
+            return;
+        }
+        boolean isP1 = session.player1Uuid.equals(entity.getUUID());
+        if (isP1) {
+            // Shift player1 slightly to the left side of the bed
+            poseStack.translate(-0.22f, 0.0f, 0.0f);
+        } else {
+            // Shift player2 to the right side and roll 80 degrees onto their side facing player1
+            poseStack.translate(0.22f, -0.06f, 0.05f);
+            poseStack.mulPose(Axis.YP.rotationDegrees(-80.0f));
+        }
+    }
+
+    /**
+     * Applies sleeppose.bbmodel bone rotations for player1 and player2 after setupAnim / EMF.
+     */
+    public static void applyToModel(PlayerModel<?> model, ModelPart cloak, Entity entity) {
+        if (entity == null) {
+            return;
+        }
+        ClientSession session = SESSION_BY_PLAYER.get(entity.getUUID());
+        if (session == null) {
+            return;
+        }
+        double elapsedSec = (System.currentTimeMillis() - session.startMillis) / 1000.0;
+        float breath = (float) Math.sin(elapsedSec * 1.6);
+
+        if (session.player1Uuid.equals(entity.getUUID())) {
+            applyPlayer1Pose(model, cloak, breath);
+        } else {
+            applyPlayer2Pose(model, cloak, breath);
+        }
+    }
+
+    private static void applyPlayer1Pose(PlayerModel<?> model, ModelPart cloak, float breath) {
+        model.body.xRot = 0.0f;
+        model.body.yRot = 0.0f;
+        model.body.zRot = 0.0f;
+
+        // head: [-12.5, -25, 0]
+        model.head.xRot = (12.5f + breath * 1.2f) * DEG_TO_RAD;
+        model.head.yRot = 25.0f * DEG_TO_RAD;
+        model.head.zRot = 0.0f;
+
+        // left_arm: [27.5, 0, 27.5] (relaxed outward)
+        model.leftArm.xRot = (-27.5f + breath * 1.5f) * DEG_TO_RAD;
+        model.leftArm.yRot = 0.0f;
+        model.leftArm.zRot = -27.5f * DEG_TO_RAD;
+
+        // right_arm: [0, 0, 75] (extended under/toward player2)
+        model.rightArm.xRot = -6.0f * DEG_TO_RAD;
+        model.rightArm.yRot = 0.0f;
+        model.rightArm.zRot = 75.0f * DEG_TO_RAD;
+
+        // legs: [-7.5] and [5]
+        model.leftLeg.xRot = 0.0f;
+        model.leftLeg.yRot = 0.0f;
+        model.leftLeg.zRot = -7.5f * DEG_TO_RAD;
+
+        model.rightLeg.xRot = 0.0f;
+        model.rightLeg.yRot = 0.0f;
+        model.rightLeg.zRot = 5.0f * DEG_TO_RAD;
+
+        syncOverlays(model, cloak);
+    }
+
+    private static void applyPlayer2Pose(PlayerModel<?> model, ModelPart cloak, float breath) {
+        model.body.xRot = 0.0f;
+        model.body.yRot = 0.0f;
+        model.body.zRot = 0.0f;
+
+        // head: tilted gently toward player1's shoulder
+        model.head.xRot = (16.0f + breath * 1.3f) * DEG_TO_RAD;
+        model.head.yRot = -22.0f * DEG_TO_RAD;
+        model.head.zRot = -14.0f * DEG_TO_RAD;
+
+        // left_arm2: [118.07, 11.07, 5.84] -> reaching forward to cuddle player1
+        model.leftArm.xRot = (-68.0f + breath * 1.4f) * DEG_TO_RAD;
+        model.leftArm.yRot = 18.0f * DEG_TO_RAD;
+        model.leftArm.zRot = 12.0f * DEG_TO_RAD;
+
+        // right_arm2: [112.08, 47.88, 66.71] -> resting across player1
+        model.rightArm.xRot = (-62.0f + breath * 1.4f) * DEG_TO_RAD;
+        model.rightArm.yRot = -32.0f * DEG_TO_RAD;
+        model.rightArm.zRot = -24.0f * DEG_TO_RAD;
+
+        // legs: tucked slightly
+        model.leftLeg.xRot = 17.5f * DEG_TO_RAD;
+        model.leftLeg.yRot = 0.0f;
+        model.leftLeg.zRot = -3.0f * DEG_TO_RAD;
+
+        model.rightLeg.xRot = -14.8f * DEG_TO_RAD;
+        model.rightLeg.yRot = 0.0f;
+        model.rightLeg.zRot = -16.0f * DEG_TO_RAD;
+
+        syncOverlays(model, cloak);
+    }
+
+    private static void syncOverlays(PlayerModel<?> model, ModelPart cloak) {
+        model.hat.copyFrom(model.head);
+        model.jacket.copyFrom(model.body);
+        model.leftSleeve.copyFrom(model.leftArm);
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftPants.copyFrom(model.leftLeg);
+        model.rightPants.copyFrom(model.rightLeg);
+        if (cloak != null) {
+            cloak.xRot = 0.0f;
+            cloak.yRot = 0.0f;
+            cloak.zRot = 0.0f;
+        }
+    }
+}

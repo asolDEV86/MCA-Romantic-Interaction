@@ -163,5 +163,6 @@
   "screen.mcaromanticinteraction.give_gift.send": "Give Gift",
   "message.mcaromanticinteraction.gift.target_too_far": "The player is too far away to receive the gift.",
   "message.mcaromanticinteraction.mca.give_gift_sender": "You gave a gift to %s ♥",
-  "message.mcaromanticinteraction.mca.give_gift_target": "%s gave you a gift ♥"
+  "message.mcaromanticinteraction.mca.give_gift_target": "%s gave you a gift ♥",
+  "message.mcaromanticinteraction.sleep.wait_partner": "You cannot leave the bed until your spouse gets up."
 }
