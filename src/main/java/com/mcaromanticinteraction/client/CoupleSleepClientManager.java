@@ -230,13 +230,13 @@ public final class CoupleSleepClientManager {
         model.head.yRot = 25.0f * DEG_TO_RAD;
         model.head.zRot = 0.0f;
 
-        // Left arm (+X) relaxed outward
-        model.leftArm.xRot = (-27.5f + breath * 1.5f) * DEG_TO_RAD;
+        // Left arm (+X) resting flat on the bed, slightly open outward
+        model.leftArm.xRot = (6.0f + breath * 1.2f) * DEG_TO_RAD;
         model.leftArm.yRot = 0.0f;
-        model.leftArm.zRot = -27.5f * DEG_TO_RAD;
+        model.leftArm.zRot = -25.0f * DEG_TO_RAD;
 
-        // Right arm (-X) extended out toward player2 (+zRot -> -X)
-        model.rightArm.xRot = -6.0f * DEG_TO_RAD;
+        // Right arm (-X) extended flat across the mattress toward player2 (+zRot -> -X)
+        model.rightArm.xRot = 0.0f;
         model.rightArm.yRot = 0.0f;
         model.rightArm.zRot = 75.0f * DEG_TO_RAD;
 
@@ -262,24 +262,24 @@ public final class CoupleSleepClientManager {
         model.head.yRot = 18.0f * DEG_TO_RAD;
         model.head.zRot = 10.0f * DEG_TO_RAD;
 
-        // Upper arm (leftArm) reaching forward across player1
-        model.leftArm.xRot = (-65.0f + breath * 1.4f) * DEG_TO_RAD;
-        model.leftArm.yRot = -20.0f * DEG_TO_RAD;
-        model.leftArm.zRot = 15.0f * DEG_TO_RAD;
+        // Upper arm (leftArm, +X side = sky): reach forward (-Z) and drape down (+yRot -> -X) over player1
+        model.leftArm.xRot = (-72.0f + breath * 1.4f) * DEG_TO_RAD;
+        model.leftArm.yRot = 25.0f * DEG_TO_RAD;
+        model.leftArm.zRot = 0.0f;
 
-        // Lower arm (rightArm) tucked forward under/toward player1
-        model.rightArm.xRot = (-72.0f + breath * 1.4f) * DEG_TO_RAD;
-        model.rightArm.yRot = 12.0f * DEG_TO_RAD;
-        model.rightArm.zRot = -10.0f * DEG_TO_RAD;
+        // Lower arm (rightArm, -X side = mattress): extend forward (-Z) slightly up (-yRot -> +X) along mattress
+        model.rightArm.xRot = (-75.0f + breath * 1.4f) * DEG_TO_RAD;
+        model.rightArm.yRot = -10.0f * DEG_TO_RAD;
+        model.rightArm.zRot = 0.0f;
 
-        // Legs tucked comfortably
-        model.leftLeg.xRot = (-20.0f + breath * 0.6f) * DEG_TO_RAD;
+        // Both legs gently tucked forward (-Z) together, upper leg resting slightly downward (+zRot -> -X)
+        model.leftLeg.xRot = (-18.0f + breath * 0.6f) * DEG_TO_RAD;
         model.leftLeg.yRot = 0.0f;
-        model.leftLeg.zRot = -4.0f * DEG_TO_RAD;
+        model.leftLeg.zRot = 6.0f * DEG_TO_RAD;
 
-        model.rightLeg.xRot = 10.0f * DEG_TO_RAD;
+        model.rightLeg.xRot = -10.0f * DEG_TO_RAD;
         model.rightLeg.yRot = 0.0f;
-        model.rightLeg.zRot = 6.0f * DEG_TO_RAD;
+        model.rightLeg.zRot = 0.0f;
 
         syncOverlays(model, cloak);
     }
