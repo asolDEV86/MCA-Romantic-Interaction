@@ -155,6 +155,5 @@
   "screen.mcaromanticinteraction.give_gift.send": "Dar regalo",
   "message.mcaromanticinteraction.gift.target_too_far": "El jugador está demasiado lejos para darle el regalo.",
   "message.mcaromanticinteraction.mca.give_gift_sender": "Le diste un regalo a %s ♥",
-  "message.mcaromanticinteraction.mca.give_gift_target": "%s te dio un regalo ♥",
-  "message.mcaromanticinteraction.sleep.wait_partner": "No puedes levantarte de la cama hasta que tu pareja se levante."
+  "message.mcaromanticinteraction.mca.give_gift_target": "%s te dio un regalo ♥"
 }

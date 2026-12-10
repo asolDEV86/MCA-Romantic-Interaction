@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 
 import com.mcaromanticinteraction.compat.McaCompat;
 import com.mcaromanticinteraction.network.CloseInteractionMenuPayload;
-import com.mcaromanticinteraction.network.CoupleSleepPayload;
 import com.mcaromanticinteraction.network.DivorceOfferPayload;
 import com.mcaromanticinteraction.network.DivorceOfferResponsePayload;
 import com.mcaromanticinteraction.network.DivorcePaymentPayload;
@@ -85,7 +84,6 @@ public class InteractionTest {
     private static Consumer<MarriageSurnamePromptPayload> marriageSurnamePromptHandler = payload -> {};
     private static Consumer<MarriageSurnameConfirmPayload> marriageSurnameConfirmHandler = payload -> {};
     private static Consumer<ProposalAnimationPayload> proposalAnimationHandler = payload -> {};
-    private static Consumer<CoupleSleepPayload> coupleSleepHandler = payload -> {};
     private static Runnable closeInteractionMenuHandler = () -> {};
     private static Function<UUID, String> clientPartnerInitialLookup = uuid -> "";
     private static Function<UUID, String> clientSurnameLookup = uuid -> "";
@@ -181,14 +179,6 @@ public class InteractionTest {
 
     public static void handleProposalAnimationClient(ProposalAnimationPayload payload) {
         proposalAnimationHandler.accept(payload);
-    }
-
-    public static void setCoupleSleepHandler(Consumer<CoupleSleepPayload> handler) {
-        coupleSleepHandler = handler;
-    }
-
-    public static void handleCoupleSleepClient(CoupleSleepPayload payload) {
-        coupleSleepHandler.accept(payload);
     }
 
     public static void setCloseInteractionMenuHandler(Runnable handler) {
@@ -296,11 +286,6 @@ public class InteractionTest {
                 ProposalAnimationPayload.STREAM_CODEC,
                 ProposalAnimationPayload::handleOnClient
         );
-        registrar.playToClient(
-                CoupleSleepPayload.TYPE,
-                CoupleSleepPayload.STREAM_CODEC,
-                CoupleSleepPayload::handle
-        );
     }
 
     @SubscribeEvent
@@ -309,7 +294,6 @@ public class InteractionTest {
         if (ModList.get().isLoaded("mca")) {
             McaCompat.tick(server);
         }
-        CoupleSleepManager.tick(server);
         tickTestPoses(server);
         if (server.getTickCount() % 5 == 0) {
             tickInteractionSessions(server);
@@ -507,16 +491,6 @@ public class InteractionTest {
         ACTIVE_INTERACTION_BY_TARGET.clear();
         if (ModList.get().isLoaded("mca")) {
             McaCompat.clearState();
-        }
-        CoupleSleepManager.clear();
-    }
-
-    @SubscribeEvent
-    public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getEntity() instanceof ServerPlayer player
-                && CoupleSleepManager.tryJoinOccupiedBed(player, event.getPos())) {
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.SUCCESS);
         }
     }
 

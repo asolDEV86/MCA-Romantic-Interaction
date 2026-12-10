@@ -9,7 +9,6 @@
  */
 package com.mcaromanticinteraction.mixin;
 
-import com.mcaromanticinteraction.client.CoupleSleepClientManager;
 import com.mcaromanticinteraction.client.ProposalAnimationManager;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
@@ -23,28 +22,21 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Lowers the first-person camera while kneeling in a proposal, and runs an orbital cinematic camera
- * when two married players sleep together in the same bed.
+ * Smoothly lowers the first-person camera to match the kneeling player's eye level.
  */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
-    @Shadow
-    private boolean detached;
-
     @Shadow
     public abstract Vec3 getPosition();
 
     @Shadow
     protected abstract void setPosition(double x, double y, double z);
 
-    @Shadow
-    protected abstract void setRotation(float yRot, float xRot);
-
     @Inject(
             method = "setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V",
             at = @At("TAIL")
     )
-    private void mcaromanticinteraction$updateCustomCamera(
+    private void mcaromanticinteraction$lowerFirstPersonCamera(
             BlockGetter level,
             Entity entity,
             boolean detached,
@@ -52,28 +44,10 @@ public abstract class CameraMixin {
             float partialTick,
             CallbackInfo ci
     ) {
-        if (!(entity instanceof Player player)) {
+        if (detached || !(entity instanceof Player player)) {
             return;
         }
-
-        if (CoupleSleepClientManager.isLocalCoupleSleeping()) {
-            Vec3 camPos = CoupleSleepClientManager.getCinematicCameraPosition(partialTick);
-            Vec3 target = CoupleSleepClientManager.getCinematicLookTarget();
-            if (camPos != null && target != null) {
-                this.detached = true;
-                this.setPosition(camPos.x, camPos.y, camPos.z);
-                double dx = target.x - camPos.x;
-                double dy = target.y - camPos.y;
-                double dz = target.z - camPos.z;
-                double horiz = Math.sqrt(dx * dx + dz * dz);
-                float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
-                float pitch = (float) -Math.toDegrees(Math.atan2(dy, horiz));
-                this.setRotation(yaw, pitch);
-            }
-            return;
-        }
-
-        if (detached || player.isSleeping() || player.isSwimming() || player.isPassenger()) {
+        if (player.isSleeping() || player.isSwimming() || player.isPassenger()) {
             return;
         }
         float dropPx = ProposalAnimationManager.getTorsoDropPx(player.getUUID());
